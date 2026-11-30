@@ -230,6 +230,7 @@ class InstrumentedPGO:
                 actual = self.oracle('pgo-audit-'+label+'-'+item['id'], item, variant, out)
                 board.oracle_check(deployed['oracles'][item['id']], actual)
         return dict(control=control, deployments=deployments, buildlock=gates, candidate=candidate,
+                    variants=variants,
                     consumption=dict(passed=True, pgo=matched, afdo=afdo_receipt),
                     pgo_evidence=dict(control=control, afdo_profile_sha256=self.job['afdo_profile']['sha256'],
                                       warning_counts=matched['warning_counts'], coverage=matched['coverage']),

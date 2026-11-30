@@ -1,6 +1,7 @@
 """Stage scheduler shared by live jobs and synthetic recovery tests."""
 from pathlib import Path
 import time
+import warnings
 from .common import require,save,sha256,json_load
 from .receipts import Store,DAG
 from .host_build import BUILD_STAGES, WAIT_FILE
@@ -30,7 +31,7 @@ def pgo_measurement_outputs(out):
     return [out / name for name in names if (out / name).is_file()] + sorted(out.glob('pgo-vs-*/*-plan*.json'))
 
 
-def execute(stages,handlers,directory,receipt_directory,inputs,notify=None,*,first_output=None):
+def execute(stages,handlers,directory,receipt_directory,inputs,notify=None,*,first_output=None,post_accept=None):
     store=Store(receipt_directory);directory=Path(directory)
     result=[]
     for stage in stages:
@@ -60,11 +61,17 @@ def execute(stages,handlers,directory,receipt_directory,inputs,notify=None,*,fir
             store.complete(stage, inputs, outputs, detail, gbs_waits=build_wait_records(stage, outputs),
                            output_tree=out if large_pgo_measurement else None)
             result.append(dict(stage=stage,action='completed'))
-            if notify:notify(stage,'completed')
         except BaseException as e:
             waits = build_wait_records(stage, out.rglob(WAIT_FILE))
             store.failed(stage, e, gbs_waits=waits)
             save(out/'failure.json',dict(error=repr(e),time=time.time()))
             if notify:notify(stage,'failed')
             raise
+        if notify:notify(stage,'completed')
+        if post_accept:
+            try:
+                post_accept(stage, out, store, detail)
+            except Exception as error:
+                # The accepted receipt remains valid if optional storage cleanup fails.
+                warnings.warn(f"Post-acceptance cleanup for {stage}: {error}", stacklevel=2)
     return result
