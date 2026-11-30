@@ -127,20 +127,24 @@ class BuildRetentionTests(unittest.TestCase):
         self.assertEqual(result, [{"stage": "preflight", "action": "completed"}])
         self.assertEqual(Store(receipts).verify("preflight")["status"], "complete")
 
-    def test_pgo_retention_waits_until_rebuild(self):
+    def test_pgo_retention_requires_attribution_index(self):
         store = Store(self.root / "receipts")
         variants = {name: {"variant": name} for name in ("BASE", "PGOGEN", "BASE-r", "PGO", "AFDO")}
         detail = {**variants["BASE"], "generation": variants["PGOGEN"]}
         rebuilt = {"variants": {name: variants[name] for name in ("BASE-r", "PGO", "AFDO")}}
         save(store.path("build"), {"details": detail})
         save(store.path("rebuild"), {"details": rebuilt})
-        with patch.object(store, "verify", return_value={"details": detail}),                 patch.object(retention, "workflow_tree", return_value=self.root/"absent") as tree:
+        with patch.object(retention, "workflow_tree", return_value=self.root/"absent") as tree:
             retention.workflow_retention(self.root, "build", self.root/"stage-build", store, detail)
             self.assertEqual([call.args[0]["variant"] for call in tree.call_args_list], ["BASE"])
             tree.reset_mock()
+            detail["generation"]["object_index"] = {"path": "index"}
+            retention.workflow_retention(self.root, "build", self.root/"stage-build", store, detail)
+            self.assertEqual([call.args[0]["variant"] for call in tree.call_args_list], ["BASE", "PGOGEN"])
+            tree.reset_mock()
             retention.workflow_retention(self.root, "rebuild", self.root/"stage-rebuild", store, rebuilt)
             self.assertEqual([call.args[0]["variant"] for call in tree.call_args_list],
-                             ["BASE-r", "PGO", "AFDO", "PGOGEN"])
+                             ["BASE-r", "PGO", "AFDO"])
 
 
 if __name__ == "__main__":

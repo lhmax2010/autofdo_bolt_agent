@@ -362,16 +362,19 @@ def workflow_retention(workspace, stage, out, store, detail):
     """Archive package build inputs after their final workflow consumer."""
     if stage not in ("build", "rebuild"):
         return
+    warnings_recorded = []
     if stage == "build":
         variants = [detail]
+        generation = detail.get("generation")
+        if generation and generation.get("object_index"):
+            variants.append(generation)
+        elif generation:
+            warnings_recorded.append(dict(variant="PGOGEN", status="warning",
+                error=generation.get("object_index_warning", "PGOGEN attribution still needs BUILD")))
     else:
         variants = list(detail.get("variants", {}).values())
         if not variants:
             variants = [detail["base_repeat"], detail["candidate"]]
-        # PGO conversion needs PGOGEN sources to attribute the hottest functions.
-        generation = store.verify("build")["details"].get("generation")
-        if generation:
-            variants.append(generation)
     acceptance = store.path(stage)
     binding = {"stage": stage, "path": str(acceptance), "sha256": sha256(acceptance)}
     manifests = []
@@ -385,6 +388,11 @@ def workflow_retention(workspace, stage, out, store, detail):
             if not tree.exists():  # An earlier accepted cleanup has already reclaimed it.
                 continue
             require(variant["rpms"] and variant["artifacts"], "missing retained RPM or ELF manifest")
+            if name == "PGOGEN":
+                lock = variant["object_index"]
+                verify_external(lock["path"], lock["sha256"], tree, workspace)
+                require(Path(lock["path"]).is_file() and json_load(lock["path"]),
+                        "empty PGOGEN object index")
             for rpm in variant["rpms"]:
                 verify_external(rpm["path"], rpm["sha256"], tree, workspace)
             for elf in variant["artifacts"].values():
@@ -402,4 +410,4 @@ def workflow_retention(workspace, stage, out, store, detail):
             save(receipt, dict(status="warning", accepted=binding, files=[], deleted_bytes=0, error=str(error)))
             warnings.warn("BUILD retention: " + str(error), stacklevel=2)
         manifests.append(dict(variant=name, path=str(receipt), sha256=sha256(receipt)))
-    save(out / "build-retention.json", dict(accepted=binding, manifests=manifests, deleted_bytes=deleted_bytes))
+    save(out / "build-retention.json", dict(accepted=binding, manifests=manifests, deleted_bytes=deleted_bytes, warnings=warnings_recorded))

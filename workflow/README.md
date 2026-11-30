@@ -81,8 +81,9 @@ Jobs are JSON data, not shell snippets. Missing evidence is an error:
 A live workflow archives the build configuration, profiles, optimization
 records and committed file references before reclaiming its owned GBS
 `rpmbuild/BUILD` directory. It verifies the retained RPMs, runtime ELF and
-debuginfo. The instrumented build stays available through conversion for
-function attribution and is considered for cleanup after rebuild acceptance.
+debuginfo. Instrumented builds also seal an object and function-name index
+before cleanup so that PGO conversion and redo can attribute hot functions
+after BUILD has been reclaimed. Older runs keep their source-based attribution.
 
 The accepted stage directory contains `build-retention.json` and per-variant
 retention receipts. Each receipt binds the accepted result by SHA-256 and lists
