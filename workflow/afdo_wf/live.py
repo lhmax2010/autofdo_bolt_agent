@@ -1,5 +1,6 @@
 """Live workflow orchestration. All board writes are journaled under /opt/afdo_agent."""
 from pathlib import Path
+from functools import partial
 import contextlib
 import hashlib
 import json
@@ -12,6 +13,7 @@ import statistics
 import subprocess
 import tarfile
 import time
+from .build_retention import workflow_retention
 from . import build,buildlock,config,profgen,consumption,stats,board,scheduler,platforms
 from . import pgo, pgo_frozen, pgo_resume, pgo_warnings
 from .pgo_live import InstrumentedPGO
@@ -1129,7 +1131,8 @@ class Experiment(InstrumentedPGO):
                 self.prune_host_artifacts(store)
                 if reuse_preflight:
                     self.ensure_work();self.restore_host_artifacts()
-                result['stages']+=scheduler.execute([s for s in stages if s!='report'],handlers,self.d/'stages',self.d/'receipts',inputs,progress)
+                result['stages']+=scheduler.execute([s for s in stages if s!='report'],handlers,self.d/'stages',self.d/'receipts',inputs,progress,
+                    post_accept=partial(workflow_retention, self.w))
             if 'report' in stages:
                 result['stages']+=scheduler.execute(['report'],handlers,self.d/'stages',self.d/'receipts',inputs,progress)
             result['status']='complete' if 'report' in stages else 'stopped'

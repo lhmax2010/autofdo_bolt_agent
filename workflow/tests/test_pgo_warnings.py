@@ -2,6 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import zlib
 import unittest
+from unittest.mock import patch
 
 from afdo_wf import pgo_warnings as warnings
 from afdo_wf.common import GateError
@@ -80,6 +81,31 @@ class PGOWarnings(unittest.TestCase):
         self.assertEqual(warnings.profile_names(contents),{'foo','x.c;bar','quux'})
         with self.assertRaisesRegex(GateError,'invalid profile-name payload'):
             warnings.profile_names(b'\x1f\0foo')
+
+    def test_pinned_object_index_matches_live_attribution_without_build(self):
+        from afdo_wf.common import sha256
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            original = root / 'hot.o'
+            original.write_bytes(b'profile object')
+            functions = {'hot', 'local.c;internal'}
+            index = [dict(object=original.name, sha256=sha256(original), functions=sorted(functions))]
+            top = [dict(function=name, max_count=8) for name in sorted(functions)]
+            with patch.object(warnings, 'profile_objects', return_value=iter([(original, functions)])):
+                expected = warnings.attribute_top(root, top)
+            self.assertEqual(warnings.attribute_top(root / 'reclaimed-build', top, index), expected)
+            with self.assertRaisesRegex(GateError, 'ambiguous or absent'):
+                warnings.attribute_top(root / 'reclaimed-build', top, index + index)
+
+    def test_empty_index_warns_and_does_not_seal(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / 'index.json'
+            with self.assertWarnsRegex(UserWarning, 'empty PGOGEN object index'):
+                record = warnings.seal_object_index(root, output)
+            self.assertIn('error', record)
+            self.assertFalse(output.exists())
 
     def test_compile_objects_requires_emitted_objects(self):
         with TemporaryDirectory() as directory:

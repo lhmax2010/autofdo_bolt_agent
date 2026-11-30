@@ -51,6 +51,14 @@ export PY
 - Keep sealed configurations, receipts, and run directories read-only. Use a separate mutable run for new work. Keep workflow-owned board writes under `/opt/afdo_agent/` and preserve the cleanup journal. Do not install RPMs on the board. Delete run directories only after verified-pull through the workflow. Stop only processes owned by this experiment.
 - Launch only modes supported by the current CLI and package configuration. The archived FFmpeg examples below use AutoFDO.
 
+## Build retention
+
+After an accepted build or rebuild, inspect `build-retention.json` beside the
+stage result. The workflow verifies retained files and saves their hashes
+before reclaiming its own GBS BUILD directory. Report any retention warning
+and the affected directory alongside the unchanged stage verdict. For kernel
+stage producers, use the [build retention entry point](../../workflow/README.md#kernel-stage-producers).
+
 ## Verified run environments
 
 The table lists the combinations verified for the recorded runs. Prefer these

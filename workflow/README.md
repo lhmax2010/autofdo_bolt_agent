@@ -60,6 +60,51 @@ paths and SHA-256 values in the job. If the original snapshots are gone, use
 available fixed snapshots and validate converter outputs before using the
 new binaries in experiments.
 
+## Build storage after acceptance
+
+A live workflow archives the build configuration, profiles, optimization
+records and committed file references before reclaiming its owned GBS
+`rpmbuild/BUILD` directory. It verifies the retained RPMs, runtime ELF and
+debuginfo. Instrumented builds also seal an object and function-name index
+before cleanup so that PGO conversion and redo can attribute hot functions
+after BUILD has been reclaimed. Older runs keep their source-based attribution.
+
+The accepted stage directory contains `build-retention.json` and per-variant
+retention receipts. Each receipt binds the accepted result by SHA-256 and lists
+the source and retained files, their hashes, and reclaimed allocated bytes.
+A failed retention check leaves the BUILD in place and records a warning.
+The accepted stage receipt remains valid. An interrupted removal may leave a
+`prepared` receipt. Review the archive and remaining directory before retrying.
+
+### Kernel stage producers
+
+Use the kernel stage entry point for a new, locally owned GBS build. The
+producer runs its build and acceptance checks, writes an acceptance JSON
+outside BUILD, then returns success.
+
+```sh
+"$PY" -m afdo_wf.kernel_stage --workspace "$PWD" --build-tree "$BUILD_TREE" \
+  --artifacts "$ARTIFACTS" --acceptance "$ACCEPTANCE_JSON" -- \
+  "$KERNEL_STAGE_PRODUCER" "$@"
+```
+
+The acceptance JSON records `status: "complete"` and the absolute
+`build_tree`. Its `variants` object contains `arm-rpi4` and `arm-rpi4-rt`.
+Each variant has an `output` directory relative to BUILD and a `files` object
+keyed by paths relative to that output. A file identity includes `sha256`.
+The `vmlinux` identity also includes `build_id`. Include the distinct
+`retained_products` workspace paths and SHA-256 digests of final files already
+outside BUILD. Supply any link replay inputs under `link_inputs`, keyed by
+BUILD-relative path with SHA-256 values. Thin archives retain their members
+in the same relative layout.
+
+The kernel entry point writes `build-retention.json` in the stage artifact
+directory. It also saves the kernel metadata, images, device trees, module
+files, coverage data, and recorded link inputs there. Both entry points check
+for live users, mounts, tracked files, and modifications after acceptance.
+For a separate maintenance pass over an old tree, use the 24-hour quiet
+period and the recorded evidence index.
+
 ## Board script interface
 
 The workflow invokes the scripts in `board/` using Bash. They journal

@@ -94,6 +94,11 @@ class InstrumentedPGO:
                         archive_sha256=sha256(archive), runtime_records={k:len(rows) for k,rows in excluded.items()})
         save(out/'pgogen-gates.json', evidence)
         require(lock['passed'], 'PGOGEN build-lock differences: '+str(lock['differences']))
+        index = pgo_warnings.seal_object_index(generation['build_source'], out/'pgogen-object-index.json')
+        if 'error' in index:
+            generation['object_index_warning'] = index['error']
+        else:
+            generation['object_index'] = index
         return {**base, 'frozen': frozen, 'generation': generation, 'pgo_evidence': evidence,
                 'bound_files': sorted({str(file) for lock in (frozen,instrumented)
                                                      for file in Path(lock['repo']).rglob('*') if file.is_file()})
@@ -174,7 +179,12 @@ class InstrumentedPGO:
                                     collision_policy=self.job.get('pgo_collision_policy'))
         ranking = profdata(['show', '--topn=20', result['profile']])
         (out/'profdata-top20.txt').write_text(ranking)
-        top = pgo_warnings.attribute_top(build['generation']['build_source'], pgo_warnings.top_rows(ranking))
+        generation = build['generation']
+        index = None
+        if locked := generation.get('object_index'):
+            require(sha256(locked['path']) == locked['sha256'], 'PGOGEN object index SHA mismatch', 'identity', 3)
+            index = json_load(locked['path'])
+        top = pgo_warnings.attribute_top(generation['build_source'], pgo_warnings.top_rows(ranking), index)
         result['lock']['top20'] = top
         save(out/'pgo-profile-lock.json', result['lock'])
         result['pgo_evidence'] = {key:result['lock'][key] for key in ('sha256','raw_version','indexed_version','coverage','top20')}
@@ -230,6 +240,7 @@ class InstrumentedPGO:
                 actual = self.oracle('pgo-audit-'+label+'-'+item['id'], item, variant, out)
                 board.oracle_check(deployed['oracles'][item['id']], actual)
         return dict(control=control, deployments=deployments, buildlock=gates, candidate=candidate,
+                    variants=variants,
                     consumption=dict(passed=True, pgo=matched, afdo=afdo_receipt),
                     pgo_evidence=dict(control=control, afdo_profile_sha256=self.job['afdo_profile']['sha256'],
                                       warning_counts=matched['warning_counts'], coverage=matched['coverage']),

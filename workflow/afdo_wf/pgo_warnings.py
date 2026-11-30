@@ -5,8 +5,9 @@ import re
 import shlex
 import struct
 import zlib
+import warnings
 
-from .common import require, sha256
+from .common import require, save, sha256
 
 OUTDATED = 'profile-instr-out-of-date'
 UNPROFILED = 'profile-instr-unprofiled'
@@ -111,24 +112,52 @@ def top_rows(text):
     return [dict(function=name, max_count=int(count)) for name, count in rows]
 
 
-def attribute_top(root, top):
-    """Use the profile names emitted in PGOGEN objects, including local names."""
+def profile_objects(root):
+    """Find the object and profile-name evidence used by PGO attribution."""
     root = Path(root).resolve()
-    owners = {row['function']: [] for row in top}
     for path in sorted(root.rglob('*.o')):
         if path.is_symlink() or not path.is_file():
             continue
         raw = sections(path, b'__llvm_prf_names')
-        if raw is None:
-            continue
-        for name in profile_names(raw) & owners.keys():
-            owners[name].append(path)
+        if raw is not None:
+            yield path, profile_names(raw)
+
+
+def seal_object_index(root, output):
+    """Pin the attribution evidence, retaining the build on index failure."""
+    try:
+        root = Path(root).resolve()
+        rows = [dict(object=path.relative_to(root).as_posix(), sha256=sha256(path), functions=sorted(names))
+                for path, names in profile_objects(root)]
+        require(rows, 'empty PGOGEN object index')
+        save(output, rows)
+        return dict(path=str(output), sha256=sha256(output))
+    except (OSError, ValueError, struct.error, zlib.error) as error:
+        warnings.warn(f"PGOGEN BUILD retention: {error}", stacklevel=2)
+        return dict(error=str(error))
+
+
+def attribute_top(root, top, object_index=None):
+    """Use profile names emitted in PGOGEN objects, including local names."""
+    owners = {row['function']: [] for row in top}
+    if object_index is None:
+        root = Path(root).resolve()
+        objects = ((path.relative_to(root).as_posix(), names, lambda: sha256(path))
+                   for path, names in profile_objects(root))
+    else:
+        objects = ((row['object'], row['functions'], lambda: row['sha256']) for row in object_index)
+    for path, names, digest in objects:
+        used = owners.keys() & names
+        if used:
+            identity = (path, digest())
+            for name in used:
+                owners[name].append(identity)
     result = []
     for row in top:
-        paths = owners[row['function']]
-        require(len(paths) == 1, 'ambiguous or absent PGOGEN object for hot function '+row['function'])
-        path, = paths
-        result.append(dict(row, object=path.relative_to(root).as_posix(), pgogen_object_sha256=sha256(path)))
+        matches = owners[row['function']]
+        require(len(matches) == 1, 'ambiguous or absent PGOGEN object for hot function '+row['function'])
+        (path, digest), = matches
+        result.append(dict(row, object=path, pgogen_object_sha256=digest))
     return result
 
 
