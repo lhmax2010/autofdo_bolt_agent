@@ -42,6 +42,11 @@
 
 推送仍失败时：原样记录报错后停下，不索要令牌，不修改任何认证配置。
 
+## Workflow M6 · RPi4 板锁排期（2026-12-01）
+
+- M6 v0.2.1 范围获确认，L0 仍在主机上进行。M6 L1 获 PM 审核授权后，在 K3b 板上阶段结束时优先取得 RPi4 板锁。
+- M2b RPi4 训练与正确性在 M6 L1 完成、进入 PM 审核等待期间执行。M2b 主机构建继续按锁排队。 [最新 PM 裁决](workflow/m6/02_l0_v02.md#pm-裁决--qemu-标志与-rpi4-排期)
+
 ## 内核 AutoFDO 轨道（与 workflow 并列）
 
 - [能力增强方案 v0.1](kernel/autofdo/01_arm_profile_capability_proposal_v0.1.md) 已原样 mv 入库；SHA-256 `be164e5f1372863abc5c0fb80046da13a1a4eb5e37201ee633ebac34869a87b3`；待 Kimi/Codex 评审。
