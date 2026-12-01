@@ -243,3 +243,41 @@ def temporal_names(output):
         require(len(events) == int(count), 'temporal profile event count mismatch')
         names.update(map(profile_symbol, events))
     return sorted(names)
+
+
+def parse_function_order(output):
+    """Read llvm-profdata order's function rows, excluding its metadata comments."""
+    header = re.match(r'^# Ordered (\d+) functions$', output.split('\n', 1)[0])
+    names = [row for row in output.splitlines() if row and not row.startswith('# ')]
+    require(header and int(header[1]) == len(names) and names, 'incomplete llvm-profdata order output')
+    return names
+
+
+def partition_function_order(names, instrumented, baseline):
+    """Use instrumented DSO membership and keep relative order in each linker list."""
+    require(instrumented.keys() == baseline.keys(), 'temporal-order DSO set differs')
+    references = {dso: {profile_symbol(f.name) for f in text.functions} for dso, text in instrumented.items()}
+    baseline_names = {}
+    for dso, text in baseline.items():
+        roots = defaultdict(set)
+        for function in text.functions:
+            roots[profile_symbol(function.name)].add(function.name)
+        baseline_names[dso] = roots
+
+    lists = {dso: {} for dso in references}
+    assignments = []
+    for name in names:
+        root = profile_symbol(name)
+        targets = {}
+        for dso, symbols in references.items():
+            if root not in symbols:
+                continue
+            aliases = baseline_names[dso].get(root, set())
+            # Prefer the original spelling. Rename only when the base symbol
+            # is unique. Otherwise submit the original name and let LLD warn.
+            entry = next(iter(aliases)) if len(aliases) == 1 and name not in aliases else name
+            targets[dso] = dict(entry=entry, duplicate=entry in lists[dso],
+                                baseline_match=entry in aliases, baseline_aliases=sorted(aliases))
+            lists[dso][entry] = None
+        assignments.append(dict(name=name, targets=targets))
+    return {dso: list(entries) for dso, entries in lists.items()}, assignments
