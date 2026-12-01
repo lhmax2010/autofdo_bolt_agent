@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from .common import require
+from .common import require, sha256
 
 
 @dataclass(frozen=True)
@@ -461,3 +461,45 @@ def qemu_cpu_snapshot(path):
         require(name == key and re.fullmatch(r'0x[0-9a-f]+',value), 'invalid QEMU CPU snapshot: '+key)
         values[key] = int(value,16)
     return values
+
+
+
+def freeze_temporal_providers(raw_runs, collectors, read_binary_ids):
+    """Bind profraw input to its producing DSO before choosing per-DSO order."""
+    providers = {text.build_id:dso for dso,text in collectors.items()}
+    require(len(providers) == len(collectors), 'duplicate temporal collector build ID')
+    runs = []
+    recorded = set()
+    for raw_run in raw_runs:
+        inputs = {dso:None for dso in collectors}
+        ignored = []
+        for path in map(Path,raw_run):
+            source = path.resolve(strict=True)
+            require(source not in recorded, 'temporal profile reused across runs')
+            recorded.add(source)
+            ids = tuple(read_binary_ids(source))
+            if not any(build_id in providers for build_id in ids):
+                require(ids, 'temporal profraw has no binary identity')
+                ignored.append(dict(path=str(source),build_ids=ids,sha256=sha256(source)))
+                continue
+            require(len(ids) == 1, 'temporal profraw spans multiple providers')
+            build_id, = ids
+            dso = providers[build_id]
+            require(inputs[dso] is None, 'duplicate temporal provider in one startup: '+dso)
+            inputs[dso] = dict(path=str(source),build_id=build_id,sha256=sha256(source))
+        require(all(inputs.values()), 'temporal provider missing from a startup')
+        runs.append(dict(providers=inputs,other=ignored))
+    require(runs, 'no temporal startup runs')
+    return runs
+
+
+def freeze_entry_providers(paths, collectors):
+    """Preserve the actual provider and load bias of each observed entry."""
+    results = []
+    for path in paths:
+        trace = entry_trace(path)
+        results.append(dict(source_sha256=sha256(path), late=trace['late'],
+                            load_bias={dso:trace['load_bias'].get(text.build_id) for dso,text in collectors.items()},
+                            providers=symbolize(trace['records'],collectors)))
+    require(results, 'no entry startup runs')
+    return results

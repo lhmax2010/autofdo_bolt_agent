@@ -275,5 +275,23 @@ int main(void) {{
                 layout.qemu_cpu_snapshot(snapshot)
 
 
+    def test_frozen_raw_inputs_are_owned_by_binary_id(self):
+        from afdo_wf import launch_layout as layout
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            a, b = root/'a.raw', root/'b.raw'
+            for input in (a, b):
+                input.write_text('same local name')
+            text = dict(codec=layout.Text('aa',0,0,True,()), format=layout.Text('bb',0,0,True,()))
+            ids = {a:['aa'], b:['bb']}
+            receipt, = layout.freeze_temporal_providers([[b,a]],text,ids.__getitem__)
+            self.assertEqual(receipt['providers']['codec']['path'],str(a))
+            self.assertEqual(receipt['providers']['format']['path'],str(b))
+            ids[a] = ['aa','bb']
+            with self.assertRaisesRegex(ValueError,'multiple providers'):
+                layout.freeze_temporal_providers([[a,b]],text,ids.__getitem__)
+
+
 if __name__ == '__main__':
     unittest.main()
