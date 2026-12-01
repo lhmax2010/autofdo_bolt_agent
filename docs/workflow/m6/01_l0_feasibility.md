@@ -70,3 +70,5 @@ L0b 增加 L-TL。它用与 L-BP 相同的已合并 T profdata 运行 `llvm-prof
 `llvm-profdata order` 将函数作为排序节点，其可选的留出 trace 评估按每页 32 个函数估计。LLD BP 使用输入节的实际大小，两个顺序可能不同。L-TL 使用显式列表，存在对象内嵌调用图时，未命中节保留调用图优先级。原生 L-BP 的未命中节仍无调用图回填。源码见 `llvm/tools/llvm-profdata/llvm-profdata.cpp:3425–3445`、`lld/include/lld/Common/BPSectionOrdererBase.inc:168–214`、`lld/ELF/Writer.cpp:1100–1149`。
 
 Thumb-2 小样例用同一份时序 profile 生成 TL 列表 `A B C L1`，带内嵌调用图的 ELF 最终顺序为 `A B C L1 D _start`，LLD 无匹配告警。第一次构造取证 ELF 时缺少 build-id，被读取器拒绝。加上正式构建使用的 SHA-1 build-id 后通过。该样例核验取证路径。 [原始函数列表](evidence/pm-tl/tool-order.txt) · [ELF 地址顺序](evidence/pm-tl/final-order.txt) · [SHA-256](evidence/pm-tl/SHA256SUMS)
+
+用户释放磁盘后复查可用空间为 267,592,507,392 B。109 份依赖与原封存媒体已复核。调度交接保留原等待收据，第一次恢复因准备过的媒体已存在而停止，未执行 GBS。随后按准备收据读取原路径并逐项重验 SHA。05:42:30 PST，M6 获取独占锁，锁内发现另一构建仍有 GBS 和 rpmbuild 进程。本轮继续按原规则排队。主线 299 项测试通过，release 296 项通过、3 项按既有条件跳过。 [排队收据](evidence/pm-tl/build-queue.json)
