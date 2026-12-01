@@ -41,3 +41,22 @@
 | BASE、L-OF、L-BP × 测试／未训练场景 × 三个 DSO 的 4 KiB／64 KiB／128 KiB 模型、地址跨度和相对减少比例 | 无结果。页数模型原计划仅用于机制估计。 |
 
 本轮仅执行源码检查与小型主机链接样例。没有请求板锁或重型构建锁。设计 v0.1 维持原文，待确认最终顺序和排序函数数的证据口径后再继续。
+
+## PM 裁决与 L0／L0b 续做记录
+
+2026-12-01 PST。以下口径取代上文的排序取证停点以及 v0.1 §3.2、L0b §3 指定的打印顺序核对，设计文件继续使用原 SHA。`--print-symbol-order` 仅用于 C³/hfsort 调用图排序。
+
+1. 最终顺序取链接产物的 .text 内已定义函数符号，按地址排序。可用 `llvm-nm --numeric-sort` 或 `readelf`。使用 separate debuginfo 时，以 build-id 和 .text 地址、大小核对配对。
+2. L-OF 和组合变体按列表原始条目数作分母，最终 ELF 中存在的已定义函数条目为分子。保留 LLD 原始告警与计数。对已匹配条目计算 Kendall τ，地址相同按并列处理。报告前缀字节、匹配范围及其中非列表函数的字节数；用实际地址判断是否位于 .text 前部。
+3. L-BP 和组合变体以合并 profile 的 temporal trace 函数集合为参照，报告每个 DSO 的命中、匹配率、命中区间和非 trace 函数字节数。另附 LLD verbose 的节数和字节统计。
+4. `lld/ELF/Driver.cpp:3510–3518` 在 GC／ICF 后读取对象内嵌调用图。随后 `lld/ELF/Writer.cpp:1104–1117` 的 BP 与调用图计算是互斥分支。启用 BP 时直接以它构建排序表，未进入调用图排序分支，也未用调用图填充 BP 未命中的节。如同时传独立 orderfile，调用图或 BP 排序表建立后才覆写列表项的优先级，见 `Writer.cpp:1119–1149`。
+
+同一 Thumb-2 夹具把内嵌边写入 `.llvm.call-graph-profile`。仅调用图为 `D C B A L1 _start`，仅 BP 和“内嵌图 + BP”都为 `A B C L1 _start D`。两个 BP 的原始 verbose 日志逐字节一致，报告四节共 8 B。图和 BP 对未命中函数 D 的位置也不同，支持 BP 路径没有调用图回填。 [最小汇编](evidence/pm-continuation/combo.s) · [仅调用图](evidence/pm-continuation/cg.symbols) · [仅 BP](evidence/pm-continuation/bp.symbols) · [合用](evidence/pm-continuation/combined.symbols)
+
+入口运行时由 E 单独链接。回调以归一后的返回地址去重，互斥保护首次顺序，进程退出按 ELF program headers 求 load bias、写出 build-id 与相对返回地址。离线查找前一字节所在的已定义函数区间，防止返回地址恰在下一符号边界。读取时核对 footer、溢出、build-id 和函数区间。页窗口使用完整函数虚拟地址区间并去重，每个 DSO 分别相对于 ELF 地址 0 划格。重叠的别名不重复计入执行代码字节。主机 PIE 六线程回归与 Thumb 地址、计数、匹配歧义、τ 和窗口测试等共九项通过。Clang 22.1.8 的 Thumb 汇编取证中，内联 helper 没有独立标签，外层函数保留一个 bare 回调。 [单元测试](evidence/pm-continuation/unit-tests.txt) · [Thumb clang 汇编](evidence/pm-continuation/arm-entry.s)
+
+L0b 预登记 **N=60**、每场景三次。BBB 720p 解码用于训练，ToS 720p 解码用于测试。未训练路径选 Sintel 1080p 视频流直拷到 null，并禁用额外 stream-info 探测。它覆盖 demux、packet 和 mux 路径，避免以另一段 H.264 解码重复训练路径。分别保留每轮集合，并报告相对于三轮并集的差异。源媒体按已有输入清单 SHA 核对。真实 FFmpeg 的页数模型属于机制估计，启动时间仍需实测。
+
+构建准备复用 M1 的锁定 RPM-MD 和 GCC/Clang 依赖清单，计划把已归档的 ARM `compiler-rt-22.1.8-1.6` 与 M1 108 包封成一个公共仓库，用于所有本轮变体。该 ARM runtime 的 SHA 为 `f8228b43c73a2e0b94cff958525f0d0b4a14631bc1b933345388c01ed2a4e625`，历史证据为 raw 版本 10。本轮另安排普通 PGOGEN（P）用于与 T 比较逐函数计数。六组宏以同一 spec 通过本地 `rpmspec` 展开及 BuildRequires 等价核对。已有 GBS armv7l 根中的 readelf 与 bash 已通过 QEMU 5.2.0 `-L` 的轻量探测。构建锁、真实 FFmpeg 运行和自动收尾由实跑收据证明。 [宏核对](evidence/pm-continuation/variant-preparation.txt) · [QEMU 预检](evidence/pm-continuation/qemu_precheck.txt)
+
+**当前 GBS 状态为资源排队。** 首次检查可用空间 44,967,567,360 B，低于 50 GiB；下一次检查仍不足。等待每 600 秒取样，起跑等待上限 7200 秒。当前没有本轮的真实 FFmpeg 构建、有无时序插桩的逐函数计数对照、L0b 页数结果或可删除的 BUILD 树。 [开工等待收据](evidence/pm-continuation/start-gate-receipt.json)

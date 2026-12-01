@@ -1,0 +1,100 @@
+diff --git a/packaging/ffmpeg.spec b/packaging/ffmpeg.spec
+--- a/packaging/ffmpeg.spec
++++ b/packaging/ffmpeg.spec
+@@ -24,6 +24,18 @@
+ %global pgo_compile -fprofile-use=%{SOURCE2001}
+ %endif
+ BuildRequires: clang
++%{!?m6_layout:%global m6_layout base}
++%if "%{m6_layout}" == "entry"
++Source2100: m6_entry_runtime.c
++%endif
++%if "%{m6_layout}" == "orderfile"
++Source2101: m6-avcodec.order
++Source2102: m6-avformat.order
++Source2103: m6-avutil.order
++%endif
++%if "%{m6_layout}" == "bp"
++Source2104: m6-startup.profdata
++%endif
+ 
+ Name:       ffmpeg
+ Summary:    AV codec lib
+@@ -269,6 +281,17 @@
+ %endif
+ 
+ WF_EXTRA_CFLAGS="%{pgo_compile}"
++M6_LDFLAGS=
++%if "%{m6_layout}" == "temporal"
++WF_EXTRA_CFLAGS="$WF_EXTRA_CFLAGS -mllvm -pgo-temporal-instrumentation"
++%endif
++%if "%{m6_layout}" == "entry"
++clang %{optflags} -mthumb -fPIC -shared -pthread -Wl,--build-id=sha1 \
++    -Wl,-soname,libm6entry.so "%{SOURCE2100}" -ldl -o libm6entry.so
++export LD_LIBRARY_PATH="$PWD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
++WF_EXTRA_CFLAGS="$WF_EXTRA_CFLAGS -finstrument-function-entry-bare"
++M6_LDFLAGS="-L$PWD -Wl,--push-state,--no-as-needed,-lm6entry,--pop-state"
++%endif
+ %ifarch %{arm}
+ WF_EXTRA_CFLAGS="-mfpu=neon $WF_EXTRA_CFLAGS"
+ %endif
+@@ -282,10 +305,23 @@
+     --shlibdir=%{_libdir} \
+     --datadir=%{_datadir}/%{name} \
+     --extra-cflags="$WF_EXTRA_CFLAGS" \
+-    --extra-ldflags="-Wl,--build-id=sha1 %{pgo_link}" \
++    --extra-ldflags="-fuse-ld=lld -Wl,--build-id=sha1 %{pgo_link} $M6_LDFLAGS" \
+     $CONFIGURE_OPTIONS
+ 
++%if "%{m6_layout}" == "orderfile"
++printf '%s\n' 'M6_LDFLAGS_avcodec=-Wl,--symbol-ordering-file=%{SOURCE2101}' \
++    'M6_LDFLAGS_avformat=-Wl,--symbol-ordering-file=%{SOURCE2102}' \
++    'M6_LDFLAGS_avutil=-Wl,--symbol-ordering-file=%{SOURCE2103}' >> ffbuild/config.mak
++%endif
++%if "%{m6_layout}" == "bp"
++for library in avcodec avformat avutil; do
++    printf 'M6_LDFLAGS_%%s=-Wl,--irpgo-profile=%{SOURCE2104},--bp-startup-sort=function,--verbose-bp-section-orderer\n' "$library"
++done >> ffbuild/config.mak
++%endif
++
+ %build
++export LC_ALL=C
++export MAKEFLAGS="--output-sync=target $MAKEFLAGS"
+ %if 0%{?with_pgo}
+ export LC_ALL=C
+ export MAKEFLAGS="--output-sync=target $MAKEFLAGS"
+@@ -297,6 +333,9 @@
+ %install
+ rm -rf %{buildroot}
+ %make_install
++%if "%{m6_layout}" == "entry"
++install -m 755 libm6entry.so "%{buildroot}%{_libdir}/libm6entry.so"
++%endif
+ 
+ %post -p /sbin/ldconfig
+ %postun -p /sbin/ldconfig
+@@ -357,6 +396,9 @@
+ %defattr(-,root,root,-)
+ %manifest ffmpeg-tool.manifest
+ %{_bindir}/ffmpeg
++%if "%{m6_layout}" == "entry"
++%{_libdir}/libm6entry.so
++%endif
+ %{_datadir}/%{name}/*.ffpreset
+ %{_datadir}/%{name}/*.xsd
+ %license COPYING.LGPLv2.1
+diff --git a/ffbuild/library.mak b/ffbuild/library.mak
+--- a/ffbuild/library.mak
++++ b/ffbuild/library.mak
+@@ -74,9 +74,9 @@
+ 	$(SLIB_CREATE_DEF_CMD)
+ ifeq ($(RESPONSE_FILES),yes)
+ 	$(Q)echo $$(filter %.o,$$^) > $$@.objs
+-	$$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $$(LD_O) @$$@.objs $(FFEXTRALIBS)
++	$$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $(M6_LDFLAGS_$(NAME)) $$(LD_O) @$$@.objs $(FFEXTRALIBS)
+ else
+-	$$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $$(LD_O) $$(filter %.o,$$^) $(FFEXTRALIBS)
++	$$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $(M6_LDFLAGS_$(NAME)) $$(LD_O) $$(filter %.o,$$^) $(FFEXTRALIBS)
+ endif
+ 	$(SLIB_EXTRA_CMD)
+ 	-$(RM) $$@.objs
