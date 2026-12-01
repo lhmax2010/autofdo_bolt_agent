@@ -1,12 +1,14 @@
 diff --git a/packaging/ffmpeg.spec b/packaging/ffmpeg.spec
+index 79ad09d..401835b 100644
 --- a/packaging/ffmpeg.spec
 +++ b/packaging/ffmpeg.spec
-@@ -24,6 +24,18 @@
+@@ -24,6 +24,19 @@ Source2001: pgo.profdata
  %global pgo_compile -fprofile-use=%{SOURCE2001}
  %endif
  BuildRequires: clang
 +%{!?m6_layout:%global m6_layout base}
-+%if "%{m6_layout}" == "entry"
++Source2105: m6_capture_link.sh
++%if "%{m6_layout}" == "entry" || "%{m6_layout}" == "combined"
 +Source2100: m6_entry_runtime.c
 +%endif
 +%if "%{m6_layout}" == "orderfile"
@@ -20,16 +22,24 @@ diff --git a/packaging/ffmpeg.spec b/packaging/ffmpeg.spec
  
  Name:       ffmpeg
  Summary:    AV codec lib
-@@ -269,6 +281,17 @@
+@@ -269,6 +282,25 @@ CONFIGURE_OPTIONS="$CONFIGURE_OPTIONS --enable-thumb "
  %endif
  
  WF_EXTRA_CFLAGS="%{pgo_compile}"
 +M6_LDFLAGS=
-+%if "%{m6_layout}" == "temporal"
++%if "%{m6_layout}" == "temporal" || "%{m6_layout}" == "combined"
 +WF_EXTRA_CFLAGS="$WF_EXTRA_CFLAGS -mllvm -pgo-temporal-instrumentation"
 +%endif
-+%if "%{m6_layout}" == "entry"
-+clang %{optflags} -mthumb -fPIC -shared -pthread -Wl,--build-id=sha1 \
++%if "%{m6_layout}" == "entry" || "%{m6_layout}" == "combined"
++M6_ISA=
++%ifarch %{arm}
++%if "%{profile_isa}" == "thumb"
++M6_ISA=-mthumb
++%else
++M6_ISA=-marm
++%endif
++%endif
++clang %{optflags} $M6_ISA -fPIC -shared -Wl,--build-id=sha1 \
 +    -Wl,-soname,libm6entry.so "%{SOURCE2100}" -ldl -o libm6entry.so
 +export LD_LIBRARY_PATH="$PWD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 +WF_EXTRA_CFLAGS="$WF_EXTRA_CFLAGS -finstrument-function-entry-bare"
@@ -38,7 +48,7 @@ diff --git a/packaging/ffmpeg.spec b/packaging/ffmpeg.spec
  %ifarch %{arm}
  WF_EXTRA_CFLAGS="-mfpu=neon $WF_EXTRA_CFLAGS"
  %endif
-@@ -282,10 +305,23 @@
+@@ -282,10 +314,27 @@ export CC=clang CXX=clang++
      --shlibdir=%{_libdir} \
      --datadir=%{_datadir}/%{name} \
      --extra-cflags="$WF_EXTRA_CFLAGS" \
@@ -46,6 +56,9 @@ diff --git a/packaging/ffmpeg.spec b/packaging/ffmpeg.spec
 +    --extra-ldflags="-fuse-ld=lld -Wl,--build-id=sha1 %{pgo_link} $M6_LDFLAGS" \
      $CONFIGURE_OPTIONS
  
++cp %{SOURCE2105} m6_capture_link.sh
++printf '%s\n' 'M6_LINK_CAPTURE=sh ./m6_capture_link.sh' >> ffbuild/config.mak
++
 +%if "%{m6_layout}" == "orderfile"
 +printf '%s\n' 'M6_LDFLAGS_avcodec=-Wl,--symbol-ordering-file=%{SOURCE2101}' \
 +    'M6_LDFLAGS_avformat=-Wl,--symbol-ordering-file=%{SOURCE2102}' \
@@ -58,43 +71,45 @@ diff --git a/packaging/ffmpeg.spec b/packaging/ffmpeg.spec
 +%endif
 +
  %build
++export M6_CAPTURE_LINKS=%{?m6_capture_links}
 +export LC_ALL=C
 +export MAKEFLAGS="--output-sync=target $MAKEFLAGS"
  %if 0%{?with_pgo}
  export LC_ALL=C
  export MAKEFLAGS="--output-sync=target $MAKEFLAGS"
-@@ -297,6 +333,9 @@
+@@ -297,6 +346,9 @@ export MAKEFLAGS="--output-sync=target $MAKEFLAGS"
  %install
  rm -rf %{buildroot}
  %make_install
-+%if "%{m6_layout}" == "entry"
++%if "%{m6_layout}" == "entry" || "%{m6_layout}" == "combined"
 +install -m 755 libm6entry.so "%{buildroot}%{_libdir}/libm6entry.so"
 +%endif
  
  %post -p /sbin/ldconfig
  %postun -p /sbin/ldconfig
-@@ -357,6 +396,9 @@
+@@ -357,6 +409,9 @@ rm -rf %{buildroot}
  %defattr(-,root,root,-)
  %manifest ffmpeg-tool.manifest
  %{_bindir}/ffmpeg
-+%if "%{m6_layout}" == "entry"
++%if "%{m6_layout}" == "entry" || "%{m6_layout}" == "combined"
 +%{_libdir}/libm6entry.so
 +%endif
  %{_datadir}/%{name}/*.ffpreset
  %{_datadir}/%{name}/*.xsd
  %license COPYING.LGPLv2.1
 diff --git a/ffbuild/library.mak b/ffbuild/library.mak
+index dee05c5..ca15859 100644
 --- a/ffbuild/library.mak
 +++ b/ffbuild/library.mak
-@@ -74,9 +74,9 @@
+@@ -74,9 +74,9 @@ $(SUBDIR)$(SLIBNAME_WITH_MAJOR): $(OBJS) $(SHLIBOBJS) $(SUBDIR)lib$(NAME).ver
  	$(SLIB_CREATE_DEF_CMD)
  ifeq ($(RESPONSE_FILES),yes)
  	$(Q)echo $$(filter %.o,$$^) > $$@.objs
 -	$$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $$(LD_O) @$$@.objs $(FFEXTRALIBS)
-+	$$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $(M6_LDFLAGS_$(NAME)) $$(LD_O) @$$@.objs $(FFEXTRALIBS)
++	$$(M6_LINK_CAPTURE) $(NAME) $$@ $$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $(M6_LDFLAGS_$(NAME)) $$(LD_O) @$$@.objs $(FFEXTRALIBS)
  else
 -	$$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $$(LD_O) $$(filter %.o,$$^) $(FFEXTRALIBS)
-+	$$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $(M6_LDFLAGS_$(NAME)) $$(LD_O) $$(filter %.o,$$^) $(FFEXTRALIBS)
++	$$(M6_LINK_CAPTURE) $(NAME) $$@ $$(LD) $(SHFLAGS) $(LDFLAGS) $(LDSOFLAGS) $(M6_LDFLAGS_$(NAME)) $$(LD_O) $$(filter %.o,$$^) $(FFEXTRALIBS)
  endif
  	$(SLIB_EXTRA_CMD)
  	-$(RM) $$@.objs
