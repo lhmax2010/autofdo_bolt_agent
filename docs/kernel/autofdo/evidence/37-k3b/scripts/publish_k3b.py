@@ -1,6 +1,7 @@
 """Archive the completed K3b stage and its reproducibility receipts."""
 
 from collections import Counter
+from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -8,6 +9,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 REPO = Path(sys.argv[1]).resolve(strict=True)
@@ -56,7 +58,8 @@ def pack():
         "artifacts/variant-verification.json", "artifacts/accepted-k3b.json", "artifacts/build-retention.json",
         "artifacts/arm-rpi4/consumption/results.json", "artifacts/arm-rpi4/consumption/source-match.json",
         "artifacts/arm-rpi4/layout.json", "board/preregistration.json", "board/preregistration.sha256",
-        "board/board-owner.jsonl", "board/start-cold/passed.json", "board/start-cold/samples.jsonl",
+        "board/board-owner.jsonl", "board/priority-handoff.jsonl", "board/host-overlap-owner.jsonl",
+        "board/start-cold/passed.json", "board/start-cold/samples.jsonl",
         "board/expected-before-deploy.sha256", "board/deploy/receipts/after.sha256", "board/deploy/receipts/df.txt",
         "board/final-owner/plat.json", "board/stop-plat-verify/plat.json", "board/emergency-final-plat/plat.json",
         "board/final-shared/sdb-listener.stdout", "board/finish-verify/receipts/after.sha256", "board/finish-verify/receipts/df.txt",
@@ -69,6 +72,10 @@ def pack():
     for name in ("connection-diagnostic", "target-connect", "stop-plat-verify"):
         for file in (BOARD / name).glob("*"):
             copy(file, EVIDENCE / file.relative_to(CURRENT))
+    for file in (BOARD / "resume-preflight").rglob("*"):
+        copy(file, EVIDENCE / file.relative_to(CURRENT))
+    for file in (CURRENT / "pre-recovery").rglob("*"):
+        copy(file, EVIDENCE / file.relative_to(CURRENT))
     for name in ("arm-rpi4", "arm-rpi4-rt"):
         for item in ("compile-check.json", "link-argv.json", "module-vermagic.json", "vmlinux-a-order.txt"):
             file = Path("artifacts") / name / item
@@ -79,13 +86,13 @@ def pack():
     for phase in ("formal", "mechanism"):
         for filename in ("block.json", "attempt.json", "before-tryboot-host.json", "measurement-result.json",
                          "counter-result.json", "reboot-result.json", "direct-summary.json", "fdt-comparison.json",
-                         "plat.json", "summary.json", "wait.jsonl", "activity.jsonl", "failure.json"):
+                         "plat.json", "summary.json", "wait.jsonl", "activity.jsonl", "failure.json", "writer-priority.jsonl"):
             for file in (BOARD / phase).rglob(filename):
                 copy(file, EVIDENCE / file.relative_to(CURRENT))
     for item in ("build.py", "prove.py", "prepare-board.py", "measurement_lock.py", "pipeline.py", "board_owner.py",
-                 "retention_accept.py", "publish_k3b.py"):
+                 "retention_accept.py", "resume_preflight.py", "priority_handoff.py", "publish_k3b.py"):
         copy(ROOT / item, EVIDENCE / "scripts" / item)
-    for item in ("run_formal.py", "boot-afdo.sh"):
+    for item in ("run_formal.py", "boot-afdo.sh", "host_priority.py"):
         copy(BOARD / item, EVIDENCE / "scripts" / item)
     copy(ROOT / "pipeline-state.json", EVIDENCE / "pipeline-state.json")
     host = {}
@@ -145,7 +152,7 @@ def results_lines():
                "| --- | ---: | ---: | ---: | --- |"]
     for key, row in formals[-1]["memory"].items():
         result.append(f"| {key} | {row['control_median']:.1f} | {row['candidate_median']:.1f} | {row['median_paired_delta']:+.1f} | {row['min_delta']:+g} 至 {row['max_delta']:+g} |")
-    result += ["", "## 机制计数", "", "计数固定 CPU3，均为配对几何变化，独立于正式判定。原 K-AFDO 为 5 个计数配对，其余各 3 个。", ""]
+    result += ["", "## 机制计数", "", "计数固定 CPU3。表内为配对几何变化，正式判定仅使用计时结果。原 K-AFDO 为 5 个计数配对，其余各 3 个。cycles:k 和 instructions:k 限于内核态。r01 为 L1I refill，r02 为 L1I TLB refill，r10 为分支误预测，三项均使用 perf 默认事件域。", ""]
     counters = [read(path / "mechanism-analysis.json") for _, path in sources]
     for load in ("pipe", "mmfault"):
         result += [f"### {load}", "", "| 变体 | cycles:k | instructions:k | r01 | r02 | r10 |",
@@ -158,7 +165,17 @@ def results_lines():
 
 
 def condition_lines():
-    blocks = [read(file) for phase in ("formal", "mechanism") for file in (BOARD / phase).rglob("block.json")]
+    plan = read(BOARD / "preregistration.json")
+    blocks = []
+    for phase in ("formal", "mechanism"):
+        receipts = sorted((BOARD / phase).glob("block-*/block.json"))
+        phase_blocks = [read(file) for file in receipts]
+        assert [block["id"] for block in phase_blocks] == list(range(1, len(plan[phase]) + 1))
+        assert [block["order"] for block in phase_blocks] == plan[phase]
+        for file, block in zip(receipts, phase_blocks, strict=True):
+            host = file.parent / f"attempt-{block['attempt']:02d}" / "host/summary.json"
+            assert not read(host)["build_seen"], host
+        blocks.extend(phase_blocks)
     legs = [leg for block in blocks for leg in block["paired"]]
     assert len(legs) == 26
     starts, maxima, waits, freqs = [], [], [], []
@@ -179,10 +196,34 @@ def condition_lines():
     fmt = lambda values: "、".join(f"{v:.2f}" for v in (min(values), statistics.median(values), max(values)))
     first = read(BOARD / "afdo-first/reboot-result.json")["first_command"]
     start = read(BOARD / "start-cold/passed.json")["median"] / 1000
-    return ["## 首启和运行条件", "",
+    lines = ["## 首启和运行条件", "",
             f"PLAT 开工 5 分钟温度中位为 {start:.3f}°C。首启 {first:.2f} 秒恢复首条 SDB 命令，身份、cmdline、规范化 FDT、10 个共享模块、HDMI、日志、D-Bus、PMU 与三项冒烟验收通过。 [首启收据]({LINK}/board/afdo-first.json)", "",
             f"有效启动 26 次，最小／中位／最大安静等待 {fmt([leg['quiet']['seconds'] for leg in legs])} 秒。PLAT 发令温度 {fmt([leg['plat_preboot']['mC']/1000 for leg in legs])}°C，窗口起跑温度 {fmt(starts)}°C，窗口最高 {fmt(maxima)}°C，冷却等待 {fmt(waits)} 秒。计时频率 {fmt(freqs)} kHz。rsts 分布 {dict(Counter(leg['rsts'] for leg in legs))}，共享 SDB 服务重启 {total_restarts} 次。",
-            "", f"技术失败和重试 {dict(failures)}。构建持独占 host 锁，计时与部署持共享锁，RPi4 独占锁从部署前保持到 PLAT 回验。 [板锁收据]({LINK}/board/board-owner.jsonl)", ""]
+            "", f"技术失败和重试 {dict(failures)}。13 组已验收配对内均未检出主机构建。构建持独占 host 锁，计时与部署持共享锁，RPi4 独占锁从部署前保持到 PLAT 回验。 [板锁收据]({LINK}/board/board-owner.jsonl)", ""]
+    handoff = BOARD / "priority-handoff.jsonl"
+    if handoff.is_file():
+        entries = [json.loads(line) for line in handoff.read_text().splitlines()]
+        boundary = next(row for row in entries if row["event"] == "boundary_verified_shared_released")
+        when = lambda ts: datetime.fromisoformat(ts).astimezone(ZoneInfo("America/Los_Angeles")).isoformat(timespec="milliseconds")
+        discarded = boundary.get("finished_discarded_block")
+        point = (f"第 {discarded} 组首次尝试因主机构建重叠判为技术失败并已回到 PLAT，"
+                 if discarded else f"第 {len(boundary['accepted'])} 个已验收 block 结束后，")
+        lines += [f"{point}于 {when(boundary['utc'])} 启用独占等待者优先。已验收收据 SHA 在切换前后相同，RPi4 板锁连续持有。配对开始前同时核对内核 flock 队列和仍打开同一锁文件的 workflow 等待收据。让出仅发生在配对之间。恢复共享锁后按原协议执行安静、温度与频率门禁。 [切换收据]({LINK}/board/priority-handoff.jsonl)", ""]
+        waits = []
+        for phase in ("formal", "mechanism"):
+            for path in sorted((BOARD / phase).rglob("writer-priority.jsonl")):
+                events = [json.loads(line) for line in path.read_text().splitlines()]
+                yielded = next((row for row in events if row["event"] == "yielded_to_writer"), None)
+                resumed = next((row for row in events if row["event"] == "resumed_shared"), None)
+                if yielded is None:
+                    continue
+                label = "/".join(path.relative_to(BOARD).parts[:3])
+                ids = ", ".join(str(row["pid"]) for row in yielded["writers"])
+                waits.append(f"| {label} | {when(yielded['utc'])} | {when(resumed['utc']) if resumed else '—'} | {ids} | [收据]({LINK}/{path.relative_to(CURRENT)}) |")
+        if waits:
+            lines += ["| 配对 | 让出 | 恢复共享锁 | 初次等待者 PID | 收据 |",
+                      "| --- | --- | --- | --- | --- |", *waits, ""]
+    return lines
 
 
 def validate_originals():
@@ -208,7 +249,7 @@ def render(state):
     build_receipt = CURRENT / "logs/result.json"
     if build_receipt.is_file():
         build = read(build_receipt)
-        result += ["## 构建", "", f"K-BASE 源码加 0008，tip `{build['source_tip']}`。profile SHA-256 为 `{build['profile_sha256']}`。使用 armv7l GBS、冻结的 130 个 RPM、固定 KBUILD 身份、-kbase 和 -j2；6 GiB 上限、5 GiB high、200% CPU 配额、零 swap、nice 19 和 idle I/O。 [构建收据]({LINK}/logs/result.json)", ""]
+        result += ["## 构建", "", f"K-BASE 源码加 0008，tip `{build['source_tip']}`。profile SHA-256 为 `{build['profile_sha256']}`。使用 armv7l GBS、冻结的 130 个 RPM、固定 KBUILD 身份、-kbase 和 -j2。资源限制为 6 GiB 上限、5 GiB high、200% CPU 配额、零 swap、nice 19 和 idle I/O。 [构建收据]({LINK}/logs/result.json)", ""]
         if build.get("started"):
             result += [f"GBS 退出码 {build['gbs_exit']}，墙钟 {build['wall_s']:.1f} 秒，峰值内存 {build['final']['memory_peak']/1024**3:.2f} GiB。", ""]
     verification = CURRENT / "artifacts/variant-verification.json"
@@ -225,7 +266,14 @@ def render(state):
             columns = (".text", ".rodata", ".data", ".bss", "text_slack", "tier_2MiB", "zImage_bytes")
             result.append("| " + " | ".join([label, *(f"{value[key]:,}" for key in columns)]) + " |")
         result.append("")
-    if state["stage"] == "STOP" and (BOARD / "connection-diagnostic/tcp.json").is_file():
+    recovered = BOARD / "resume-preflight/passed.json"
+    if recovered.is_file():
+        audit = read(recovered)
+        ident = audit["plat"]
+        assert ident["uid"] == 5001 and audit["original_files"] == 413
+        result += ["## 恢复后的部署前核对", "",
+                   f"前次连接停点已归档于提交 `7b4cd2b7`。本轮沿用此前通过的构建、主机核验和原预登记。板锁内验明 {audit['model']}、{audit['architecture']}、原 PLAT build-id `{ident['build_id']}`、UID {ident['uid']}，tryboot.txt 指向 `{audit['tryboot_kernel']}`。启动分区只读清点 {audit['manifest_files']} 个文件，原有 {audit['original_files']} 个文件 SHA 全部匹配。核对后恢复 root off。 [恢复核对]({LINK}/board/resume-preflight/passed.json) · [逐文件清单]({LINK}/board/resume-preflight/boot-a.sha256)", ""]
+    if state["stage"] == "STOP" and not recovered.is_file() and not (CURRENT / "pre-recovery").is_dir() and (BOARD / "connection-diagnostic/tcp.json").is_file():
         plan = read(BOARD / "preregistration.json")
         assert plan["hypothesis"] == "H1: HYB-v2 is faster on pipe under epsilon=0.01"
         locked = (BOARD / "preregistration.sha256").read_text().split()[0]
@@ -243,11 +291,19 @@ def render(state):
         result += [f"终态为 PLAT，build-id `{final['build_id']}`，UID 5001，tryboot 指向 zImage-kbase。原有 413 个 boot_a 文件 SHA 一致，空闲 {free:,} B。 [终态身份]({LINK}/board/final-owner/plat.json) · [清单]({LINK}/board/finish-verify/receipts/after.sha256)", ""]
         retain = CURRENT / "artifacts/build-retention.json"
         result += ["## BUILD 自动收尾", ""]
+        resource_path = CURRENT / "logs/retention-host.jsonl"
+        if resource_path.is_file():
+            rows = [json.loads(line) for line in resource_path.read_text().splitlines()]
+            admissions = [row for row in rows if row["phase"] == "admission" and row["resources_ok"] and row["disk_ok"]]
+            finishes = [row for row in rows if row["phase"] == "finished"]
+            if admissions and finishes:
+                start, end = admissions[-1], finishes[-1]
+                result += [f"收尾在 PLAT 回验和释放板锁后取得主机独占锁。开工可用内存 {start['mem_available']/1024**3:.2f} GiB，I/O full avg60 为 {start['io_full_avg60']:.2f}%。资源单元墙钟 {end['elapsed_seconds']:.1f} 秒，内存峰值 {end['peak_bytes']/1024**3:.2f} GiB。 [资源收据]({LINK}/logs/retention-host.jsonl)", ""]
         if retain.is_file():
             data = read(retain)
             if data["status"] == "deleted":
                 assert not state["build_tree_exists"] and state["deleted_bytes"] == data["deleted_bytes"]
-                result += [f"内核入口提取和 SHA 核验 {len(data['files']):,} 项，已删除该阶段的 BUILD 树，释放 {data['deleted_bytes']:,} B。保留物逐项 SHA、调试 ELF 身份与薄归档路径已写入收据。 [提取与删除清单]({LINK}/artifacts/build-retention.json) · [验收绑定]({LINK}/artifacts/accepted-k3b.json)", ""]
+                result += [f"内核入口提取和 SHA 核验 {len(data['files']):,} 项，已删除该阶段的 BUILD 树，按原树占用计 {data['deleted_bytes']:,} B，新复制 {data['copied_bytes']:,} B 保留物。保留物逐项 SHA、调试 ELF 身份与薄归档路径已写入收据。 [提取与删除清单]({LINK}/artifacts/build-retention.json) · [验收绑定]({LINK}/artifacts/accepted-k3b.json)", ""]
             else:
                 result += [f"自动收尾告警，删除 {data['deleted_bytes']:,} B，BUILD 路径状态为 {'保留' if state['build_tree_exists'] else '不存在'}。K3b 测量验收通过。告警明细见收据。 [收尾收据]({LINK}/artifacts/build-retention.json)", ""]
         else:
@@ -259,8 +315,9 @@ def main():
     state = read(ROOT / "pipeline-state.json")
     assert state["stage"] in ("STOP", "ready_to_publish")
     assert not git("status", "--porcelain", capture_output=True).stdout
+    report = render(state)
     pack()
-    REPORT.write_text(render(state))
+    REPORT.write_text(report)
     scope = [str(path.relative_to(REPO)) for path in (REPORT, EVIDENCE)]
     git("add", "-f", "--", *scope)
     staged = git("diff", "--cached", "--name-only", capture_output=True).stdout.splitlines()

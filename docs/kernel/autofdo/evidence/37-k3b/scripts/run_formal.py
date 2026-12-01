@@ -17,6 +17,7 @@ import time
 import board
 from analyze import KINDS, boot_result, stats
 from control import IDS, OUT, REMOTE, SDB, RecoveryRequired, Stop, checked, reboot, root, run, shell, snapshot
+from host_priority import writers
 from temp_check import gate, probe
 
 previous=Path('/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/kernel-afdo-k0/k1f-2-resume')
@@ -62,20 +63,43 @@ def build_status():
     return dict(utc=datetime.now(timezone.utc).isoformat(),processes=host_builds())
 
 @contextlib.contextmanager
-def no_build(d,max_wait_s=8*3600):
+def no_build(d,max_wait_s=8*3600,*,writer_priority=False):
     d.mkdir(parents=True,exist_ok=True)
     start=time.monotonic()
+    yielded=False
+    last_writers=[]
+    def priority_event(event,**detail):
+        append(d/'writer-priority.jsonl',dict(event=event,utc=datetime.now(timezone.utc).isoformat(),**detail))
     with lock_path.open('r') as lock:
         while True:
             acquired=False
-            try:
-                fcntl.flock(lock,fcntl.LOCK_SH|fcntl.LOCK_NB)
-                acquired=True
-            except BlockingIOError:
-                pass
+            pending=writers(lock_path) if writer_priority else []
+            if not pending:
+                try:
+                    fcntl.flock(lock,fcntl.LOCK_SH|fcntl.LOCK_NB)
+                    acquired=True
+                except BlockingIOError:
+                    pass
+                if writer_priority:
+                    pending=writers(lock_path)
+            if pending:
+                if acquired:
+                    fcntl.flock(lock,fcntl.LOCK_UN)
+                if not yielded or pending!=last_writers:
+                    priority_event('yielded_to_writer' if not yielded else 'writer_state_changed',
+                                   writers=pending,shared_was_acquired=acquired)
+                yielded=True
+                last_writers=pending
+                left=max_wait_s-(time.monotonic()-start)
+                if left<=0:
+                    raise Stop('exclusive writer wait reached host-build limit')
+                time.sleep(min(5,left))
+                continue
             row=build_status()|dict(lock_acquired=acquired,lock_mode='shared')
             append(d/'wait.jsonl',row)
             if acquired and not row['processes']:
+                if writer_priority:
+                    priority_event('resumed_shared' if yielded else 'admitted_shared',writers=[],active_builds=[])
                 break
             if acquired:
                 fcntl.flock(lock,fcntl.LOCK_UN)
@@ -108,6 +132,9 @@ def no_build(d,max_wait_s=8*3600):
             put(d/'summary.json',dict(lock_held=True,lock_mode='shared',wait_s=waited+prior.get('wait_s',0),
                  monitored_s=time.monotonic()-start-waited+prior.get('monitored_s',0),
                  samples=len(events),build_seen=any(x['processes'] for x in events)))
+            if writer_priority:
+                fcntl.flock(lock,fcntl.LOCK_UN)
+                priority_event('block_shared_released')
 
 class HostOverlap(Stop):
     pass
@@ -462,7 +489,7 @@ def run_blocks(phase, orders):
             tag=f'{phase}-{number:02d}-{attempt}'
             values={}
             failure=None
-            with no_build(work/'host',host_budget()) as live:
+            with no_build(work/'host',host_budget(),writer_priority=True) as live:
                 try:
                     for leg,name in enumerate(order,1):
                         leg_path=work/f'leg-{leg}-{name}'

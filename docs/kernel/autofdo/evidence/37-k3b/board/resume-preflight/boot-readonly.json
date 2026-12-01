@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "sdb",
+    "-s",
+    "192.168.108.26:26101",
+    "shell",
+    "set -eu\nexport LC_ALL=C\nboot=/dev/mmcblk0p1\np=/opt/afdo_agent/k1f-1/boot-ro\ntest \"$(id -u)\" = 0\ntest \"$(blkid -s UUID -o value \"$boot\")\" = 404C-7537\n! findmnt -rn -S \"$boot\"\n! mountpoint -q \"$p\"\nmount -t vfat -o ro,nosuid,nodev,noexec \"$boot\" \"$p\"\ntrap 'cd /; umount \"$p\"' EXIT\nfindmnt -nr -o OPTIONS \"$p\" | grep -Eq '(^|,)ro(,|$)'\ngrep -qx 'kernel=zImage-kbase' \"$p/tryboot.txt\"\ntest \"$(grep -c '^kernel=' \"$p/tryboot.txt\")\" = 1\n(cd \"$p\"; find . -type f -exec sha256sum {} + | sort -k2)\numount \"$p\"\ntrap - EXIT\necho BOOT_INVENTORY_OK"
+  ],
+  "start": 1796125887.8539698,
+  "end": 1796125889.8998237,
+  "returncode": 0
+}

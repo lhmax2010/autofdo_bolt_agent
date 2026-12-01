@@ -2,6 +2,7 @@
 
 import fcntl
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -86,18 +87,26 @@ def run():
     result = STAGE / "artifacts/build-retention.json"
     cleanup_exit = 0
     if not result.is_file():
-        cleanup_exit = guarded("retention", "retention-host.jsonl", [
-            "/usr/bin/env", f"PYTHONPATH={REPO / 'workflow'}", PYTHON, "-u", "-m", "afdo_wf.kernel_stage",
-            "--workspace", WORKSPACE, "--build-tree", BUILD, "--artifacts", STAGE / "artifacts",
-            "--acceptance", ACCEPTANCE, "--", PYTHON, "-u", ROOT / "retention_accept.py", ACCEPTANCE,
-        ])
+        cleanup_exit = guarded("retention", "retention-host.jsonl",
+                               [PYTHON, "-u", Path(__file__).resolve(), REPO, "--retention-command"])
     cleanup = read(result) if result.is_file() else {"status": "warning", "deleted_bytes": 0}
     state("ready_to_publish", board=outcome, retention=cleanup["status"], retention_exit=cleanup_exit,
           build_tree_exists=BUILD.exists(), deleted_bytes=cleanup["deleted_bytes"])
     return 0
 
 
+def retention_command():
+    # Keep the BUILD path out of systemd-run --wait, which runs outside the
+    # worker's process ancestry and would be caught by the retention guard.
+    argv = [PYTHON, "-u", "-m", "afdo_wf.kernel_stage", "--workspace", WORKSPACE,
+            "--build-tree", BUILD, "--artifacts", STAGE / "artifacts", "--acceptance", ACCEPTANCE,
+            "--", PYTHON, "-u", ROOT / "retention_accept.py", ACCEPTANCE]
+    os.execvpe(PYTHON, argv, {**os.environ, "PYTHONPATH": str(REPO / "workflow")})
+
+
 if __name__ == "__main__":
+    if sys.argv[2:] == ["--retention-command"]:
+        retention_command()
     with (ROOT / "pipeline.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:

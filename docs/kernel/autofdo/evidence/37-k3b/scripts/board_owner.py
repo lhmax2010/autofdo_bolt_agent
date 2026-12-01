@@ -38,6 +38,13 @@ def main():
                 record("waiting_for_board_lock", waited_s=time.monotonic() - started)
                 time.sleep(60)
         record("board_lock_acquired", waited_s=time.monotonic() - started)
+        verify = subprocess.run([sys.executable, "-u", ROOT / "resume_preflight.py"], check=False)
+        if verify.returncode:
+            outcome = {"status": "STOP", "reason": "RPi4 read-only resume preflight failed",
+                       "preflight_exit": verify.returncode}
+            (BOARD / "terminal.json").write_text(json.dumps(outcome, indent=2) + "\n")
+            record("board_lock_released_at_initial_preflight_stop", terminal=outcome)
+            return verify.returncode
         rc = subprocess.run([sys.executable, "-u", BOARD / "run_formal.py"], check=False).returncode
         terminal = BOARD / "terminal.json"
         outcome = json.loads(terminal.read_text()) if terminal.is_file() else {"status": "missing_receipt"}
