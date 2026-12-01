@@ -338,3 +338,52 @@ llvm-bolt SHA-256：bfcf86f1a76f4b3645655a5417816eeb42866e50254b3c92014b5dc0a9ab
 AArch64只完成spec解析和x86_64工具改写AArch64 ELF冒烟，没有实际构建AArch64主机包；完整llvm.spec构建未执行。两项无profile最小程序冒烟不代表真实工作负载优化收益。
 
 原件和大产物保存在temp/verify-361624-fix-v3-20261116/；[raw-index.json](evidence/v3/raw-index.json)记录路径、SHA、大小。原补丁/v1/v2证据未改，未删除任何既有temp目录；未操作开发板、Gerrit或hq，未安装主机软件。GBS只在本任务独立root安装依赖，自动生成的HOME/.gbs.conf位于本任务temp内；没有新增WORKDIR外项目产物。完成后停止。
+
+
+## 2026-11-30 LLVM 发布 BUILD 清理与复现
+
+清理日期为 2026-11-30（PST），最终占用复核通过后删除 `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/BUILD-ROOTS/scratch.x86_64.0/home/abuild/rpmbuild/BUILD`。旧命令与生成的原始输出保留。
+在 361624 的 spec 展开记录中，涉及原 BUILD 下三个工具的实参按下表替换。
+构建目录与证据目录实参改用从发布源码重建获得的新目录和新证据目录。仅核对版本或处理已有输入时，可直接用下表的保留工具。
+
+| 路径（相对于 WORKDIR） | SHA-256 |
+| --- | --- |
+| `temp/preserved/GBS-ROOT-LLVM-RELEASE-20261114c/historical-build/bin/clang-22` | `2a7bc77f0a435e87df5184214bd12f8fc4dfde17f747f2da9b811e67387a62b1` |
+| `temp/preserved/GBS-ROOT-LLVM-RELEASE-20261114c/historical-build/bin/llvm-dis` | `62d9912ff77fa909fc0166474086405bd06e28e79ba8300c295ba1e3d63c1180` |
+| `temp/preserved/GBS-ROOT-LLVM-RELEASE-20261114c/historical-build/bin/llvm-nm` | `100443e839940516e6e39afe1f7e520a85136219e71e41a1fea8ea67fb15d1a4` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/clang-22.1.8-1.x86_64.rpm` | `127db25f574f73ec87b4be2bdd7774f324b83f64cf80af4a838a74ff363c3c87` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/clang-debuginfo-22.1.8-1.x86_64.rpm` | `45560449737d5ad27a193361a736d9fed49b1220d97d0a6d4728a9e745226541` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/clang-devel-22.1.8-1.x86_64.rpm` | `4afe64f2576a57f68525f5998dea6a355aeadd2a197f4ff8fbc364727d61a62b` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/clang-devel-debuginfo-22.1.8-1.x86_64.rpm` | `8030b0777a6a0390eb495218d3eeaccd9336da31ca6253b7dbe74290fcb0dafa` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/compiler-rt-22.1.8-1.x86_64.rpm` | `c316a9e7dc55514c3b6bda8594df0cbb07baa48991ed694f08211f6a9e02be20` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/compiler-rt-debuginfo-22.1.8-1.x86_64.rpm` | `4ee3cdea9426947e6bccd95a49469b95c19006690295c9d6dbf7024b67f94e0b` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/libllvm-22.1.8-1.x86_64.rpm` | `604d91b94117818f56d76c19f8ffd08b48892435f30f4a3b6f42a658b1b733fc` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/libllvm-debuginfo-22.1.8-1.x86_64.rpm` | `9dcdc88ece16b0c900f0f901810dbf46e59297088b1922434968a13f33d1356e` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/libomp-22.1.8-1.x86_64.rpm` | `acd467ce23ffb93b7e7d06b1866a437e5ab91cce3eb2cff1a508ac5a381d7a9a` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/libomp-debuginfo-22.1.8-1.x86_64.rpm` | `0e247b9b09f2c28ac65f776aca8e4effce856128bb52477ebd718c77bb3ca598` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/libomp-devel-22.1.8-1.x86_64.rpm` | `2577c156aa889caca52a66ef40fdf0b90fe0ffa899059c83d0d29beffef226c2` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/lldb-22.1.8-1.x86_64.rpm` | `d16cc04797cf94f19c2e36b50f7008a9d5690211a244fd33085b034b707d0ebf` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/lldb-debuginfo-22.1.8-1.x86_64.rpm` | `7218bd86bd826cbd4096dd11e03a644130132ca2a6ba298bf4c4adb05a82512b` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/lldb-devel-22.1.8-1.x86_64.rpm` | `d2ef6a6f19d0f35029613fb05ccd74d5997e59c0b5483e476908abd5829caef4` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/lldb-devel-debuginfo-22.1.8-1.x86_64.rpm` | `bfed72adb0746fb647798574070e9dfd2f475e44b11bc10240defd0b1c69f26f` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/llvm-22.1.8-1.x86_64.rpm` | `26907d7f933805db5768ffcb5b1f3330aa9abee5bb2a45b8dbf72f5818f68390` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/llvm-debuginfo-22.1.8-1.x86_64.rpm` | `bc897e13c2d09e2e36f1681bcfb35afc2a415b079a6df9c1477dd6d3200c07e1` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/llvm-debugsource-22.1.8-1.x86_64.rpm` | `c7c4659491d7cae6914c61e781dc954665f03918222f6f4e83a1bd3f55e92b54` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/llvm-devel-22.1.8-1.x86_64.rpm` | `656944b71bd573b6d20f4320e563c32bf558d8d57a09089643979f92c1fb5dd3` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/llvm-devel-debuginfo-22.1.8-1.x86_64.rpm` | `c75715c5f5323a89e0af923973daed190edf5cce818635c51cf5e9a56c2768a8` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/llvm-static-devel-22.1.8-1.x86_64.rpm` | `d6782b90c281a7b2559c1fd2e7861f4a3f87ff27af6e8d7dca404dc02672c404` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/RPMS/python-clang-22.1.8-1.x86_64.rpm` | `bc82be8051faea4cd17449e10ac8b278363a621e8a6d8ad50df2ab8324152ffd` |
+| `temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/repos/tizen_unified_standard/x86_64/SRPMS/llvm-22.1.8-1.src.rpm` | `f19c3b9cb727d9f706652a8728ef5c77b791184f9dc420da9ada66aeb02c46ad` |
+
+从 RPM 复现时，对照上表校验，再将需要的 RPM 用 `rpm2cpio` 和 `cpio -id` 解包到 WORKDIR 内的新目录。
+包内工具使用对应的 LLVM 与 Clang 共享库。需要重现原构建目录布局时，以已登记源码与 spec 在新 GBS root 正常构建。
+从保留工具复现时，使用发布 root 的加载器与现有发布库，例如在 WORKDIR 运行下面的版本检查。
+
+```bash
+WORKDIR="$PWD"
+loader="$WORKDIR/temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/BUILD-ROOTS/scratch.x86_64.0/lib64/ld-linux-x86-64.so.2"
+libraries="$WORKDIR/temp/profgen-release-20261114c/extracted/usr/lib64:$WORKDIR/temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64:$WORKDIR/temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/BUILD-ROOTS/scratch.x86_64.0/lib64"
+"$loader" --library-path "$libraries" "$WORKDIR/temp/preserved/GBS-ROOT-LLVM-RELEASE-20261114c/historical-build/bin/clang-22" --version
+```
+
+逐项执行结果见本轮磁盘清理报告 `docs/maintenance/disk_cleanup_2026-12-01.md`。
