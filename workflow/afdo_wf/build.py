@@ -96,7 +96,7 @@ def command(config,source,root,unit,macros,repo=None,buildconf=None,verbose=Fals
     return argv
 
 def execute(argv, source, workdir, out, env=None, *, host=None, workflow='workflow',
-            stage='build', invocation='GBS', separate_stderr=False):
+            stage='build', invocation='GBS', separate_stderr=False, resource_wait_seconds=None):
     """Serial GBS execution. Stop only the unique scope created by this call."""
     workdir = Path(workdir).resolve()
     out = Path(out).resolve()
@@ -105,7 +105,9 @@ def execute(argv, source, workdir, out, env=None, *, host=None, workflow='workfl
     conservative = recovery_limits(host)
     waived = io_pressure_waived(host)
     out.mkdir(parents=True, exist_ok=False)
-    coordination = host_build.BuildCoordination(lock, out / host_build.WAIT_FILE, workflow, stage, invocation)
+    coordination = host_build.BuildCoordination(
+        lock, out / host_build.WAIT_FILE, workflow, stage, invocation,
+        resource_limit=resource_wait_seconds)
     events=[];start=time.monotonic();unit='afdo-wf-'+uuid.uuid4().hex+'.scope';p=None;peak=0
     result=dict(status='failed',exit_code=None,unit=unit)
     error = None

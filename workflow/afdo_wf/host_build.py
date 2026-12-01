@@ -109,7 +109,8 @@ def observed_owner(lock):
 
 
 class BuildCoordination:
-    def __init__(self, path, output, workflow, stage, invocation, *, shared=False):
+    def __init__(self, path, output, workflow, stage, invocation, *, shared=False,
+                 resource_limit=None):
         self.path = path
         self.output = output
         self.workflow = workflow
@@ -119,7 +120,10 @@ class BuildCoordination:
         self.lock = None
         self.acquired = False
         self.waiting = None
-        self.remaining = dict(coordination=COORDINATION_LIMIT, resources=RESOURCE_LIMIT)
+        resource_limit = RESOURCE_LIMIT if resource_limit is None else resource_limit
+        require(type(resource_limit) is int and 0 < resource_limit <= RESOURCE_LIMIT,
+                'invalid resource wait limit')
+        self.remaining = dict(coordination=COORDINATION_LIMIT, resources=resource_limit)
         self.record = dict(path=str(path), workflow=workflow, stage=stage, invocation=invocation,
                            mode='shared' if shared else 'exclusive',
                            owner=None, started_utc=utc(), checks=[], limits_seconds=self.remaining.copy())
