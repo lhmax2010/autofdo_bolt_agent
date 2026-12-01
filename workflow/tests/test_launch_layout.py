@@ -259,13 +259,13 @@ int main(void) {{
         from afdo_wf import launch_layout as layout
 
         args = layout.qemu_startup_command('qemu-arm','root','ffmpeg','libs','cpu.log',['-i','fixture'],
-                                           entry_log='entry.log',profile_pattern='%m-%p.profraw')
-        self.assertEqual(args[:5],['qemu-arm','-cpu','cortex-a72','-L','root'])
+                                           cpu='cortex-a15',entry_log='entry.log',profile_pattern='%m-%p.profraw')
+        self.assertEqual(args[:5],['qemu-arm','-cpu','cortex-a15','-L','root'])
         self.assertIn('AFDO_M6_CPU_LOG=cpu.log',args)
         self.assertIn('LLVM_PROFILE_FILE=%m-%p.profraw',args)
         self.assertEqual(args[-5:],['ffmpeg','-threads','1','-i','fixture'])
         with self.assertRaisesRegex(ValueError,'override'):
-            layout.qemu_startup_command('qemu-arm','root','ffmpeg','libs','cpu.log',['-threads:v','2'])
+            layout.qemu_startup_command('qemu-arm','root','ffmpeg','libs','cpu.log',['-threads:v','2'],cpu='max')
         with tempfile.TemporaryDirectory() as temp:
             snapshot = Path(temp)/'cpu.log'
             snapshot.write_text('av_get_cpu_flags=0x03\nHWCAP=0x400\nHWCAP2=0x8\n')
@@ -291,6 +291,24 @@ int main(void) {{
             ids[a] = ['aa','bb']
             with self.assertRaisesRegex(ValueError,'multiple providers'):
                 layout.freeze_temporal_providers([[a,b]],text,ids.__getitem__)
+
+
+    def test_qemu_gate_uses_full_mask_and_preferred_order(self):
+        from afdo_wf import launch_layout as layout
+
+        cpuinfo = ('Features: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt vfpd32 lpae evtstrm crc32\n'
+                   'CPU part: 0xd08\n') * 4
+        config = ''.join(f'#define HAVE_{name}_{kind} 1\n'
+                         for name in ('ARMV5TE','ARMV6','ARMV6T2','VFP','VFPV3','NEON')
+                         for kind in ('EXTERNAL','INLINE'))
+        expected = layout.rpi4_ffmpeg_cpu_mask(cpuinfo,config)
+        self.assertEqual(expected['mask'],0x3f)
+        both = {'max':{'av_get_cpu_flags':0x3f},'cortex-a15':{'av_get_cpu_flags':0x3f}}
+        self.assertEqual(layout.eligible_qemu_cpu(0x3f,both),'cortex-a15')
+        both['cortex-a15']['av_get_cpu_flags'] = 0xbf
+        self.assertEqual(layout.eligible_qemu_cpu(0x3f,both),'max')
+        both['max']['av_get_cpu_flags'] = 0x3e
+        self.assertIsNone(layout.eligible_qemu_cpu(0x3f,both))
 
 
 if __name__ == '__main__':

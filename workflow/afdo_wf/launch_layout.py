@@ -434,13 +434,51 @@ def run_footprints(text, startup_runs, ranked=(), *, bp=False, prefix_entries=No
     return result
 
 
-def qemu_startup_command(qemu, sysroot, ffmpeg, libraries, cpu_log, workload, *,
+QEMU_CPU_CANDIDATES = ('cortex-a15', 'max')
+
+
+def rpi4_ffmpeg_cpu_mask(cpuinfo, configuration):
+    """Derive FFmpeg's ARM32 mask from the archived RPi4 and target configure."""
+    parts = re.findall(r'^CPU part[ \t]*:[ \t]*(0x[0-9a-f]+)[ \t]*$',cpuinfo,re.M)
+    feature_rows = [set(row.split()) for row in re.findall(r'^Features[ \t]*:[ \t]*([^\n]+)',cpuinfo,re.M)]
+    require(len(parts) == len(feature_rows) == 4 and set(parts) == {'0xd08'},
+            'archive does not identify four Raspberry Pi 4 cores')
+    features = feature_rows[0]
+    require(all(row == features for row in feature_rows), 'RPi4 CPU feature rows differ')
+    names = ('ARMV5TE','ARMV6','ARMV6T2','VFP','VFPV3','NEON')
+    detected = {'ARMV5TE':'edsp','ARMV6':'tls','ARMV6T2':'thumbee',
+                'VFP':'vfp','VFPV3':'vfpv3','NEON':'neon'}
+    compile_flags = dict(re.findall(r'^#define HAVE_(\w+) ([01])$',configuration,re.M))
+    flags = {}
+    for name in names:
+        variants = [compile_flags.get(name+'_'+kind) for kind in ('INLINE','EXTERNAL')]
+        require(None not in variants, 'missing FFmpeg configuration for '+name)
+        flags[name] = '1' in variants or detected[name] in features
+    args = {name:1<<bit for bit,name in enumerate(names)}
+    flags['SETEND'] = not (flags['VFPV3'] or flags['NEON']) and (flags['ARMV6'] or flags['ARMV6T2'])
+    flags['VFP_VM'] = flags['VFP'] and not (flags['VFPV3'] or flags['NEON'])
+    if flags['NEON'] or flags['VFPV3']:
+        flags['ARMV6T2'] = True
+    if flags['ARMV6T2']:
+        flags['ARMV6'] = True
+    args.update(SETEND=1<<16,VFP_VM=1<<7)
+    return dict(mask=sum(args[name] for name,enabled in flags.items() if enabled),
+                enabled=[name for name,enabled in flags.items() if enabled],features=sorted(features))
+
+
+def eligible_qemu_cpu(expected, snapshots):
+    return next((cpu for cpu in QEMU_CPU_CANDIDATES
+                 if snapshots.get(cpu, {}).get('av_get_cpu_flags') == expected), None)
+
+
+def qemu_startup_command(qemu, sysroot, ffmpeg, libraries, cpu_log, workload, *, cpu,
                          entry_log=None, profile_pattern=None, preload=None):
     """Use the same explicit CPU and one-thread limits for every estimate."""
     workload = list(map(str, workload))
     require(not any(arg == '-threads' or arg.startswith(('-threads:', '-threads=')) for arg in workload),
             'workload must not override the QEMU estimate thread setting')
-    command = [str(qemu), '-cpu', 'cortex-a72', '-L', str(sysroot),
+    require(cpu in QEMU_CPU_CANDIDATES, 'QEMU CPU outside the registered candidates')
+    command = [str(qemu), '-cpu', cpu, '-L', str(sysroot),
                '-E', 'LD_LIBRARY_PATH='+str(libraries),
                '-E', 'AFDO_M6_CPU_LOG='+str(cpu_log)]
     variables = [('AFDO_M6_ENTRY_LOG',entry_log),('LLVM_PROFILE_FILE',profile_pattern),('LD_PRELOAD',preload)]
