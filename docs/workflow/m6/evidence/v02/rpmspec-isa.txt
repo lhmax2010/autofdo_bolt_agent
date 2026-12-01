@@ -1,0 +1,9 @@
+armv7l
+WF_EXTRA_CFLAGS="$WF_EXTRA_CFLAGS -mllvm -pgo-temporal-instrumentation"
+M6_ISA=
+M6_ISA=-mthumb
+clang -O2 -g -march=armv7 $M6_ISA -fPIC -shared -Wl,--build-id=sha1 \
+aarch64
+WF_EXTRA_CFLAGS="$WF_EXTRA_CFLAGS -mllvm -pgo-temporal-instrumentation"
+M6_ISA=
+clang -O2 -g $M6_ISA -fPIC -shared -Wl,--build-id=sha1 \
