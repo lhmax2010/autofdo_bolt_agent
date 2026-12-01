@@ -1,0 +1,125 @@
+{
+  "formal": [
+    [
+      "K-AFDO-HYB-v2",
+      "K-BASE"
+    ],
+    [
+      "K-BASE",
+      "K-AFDO-HYB-v2"
+    ],
+    [
+      "K-BASE",
+      "K-AFDO-HYB-v2"
+    ],
+    [
+      "K-BASE",
+      "K-AFDO-HYB-v2"
+    ],
+    [
+      "K-AFDO-HYB-v2",
+      "K-BASE"
+    ],
+    [
+      "K-AFDO-HYB-v2",
+      "K-BASE"
+    ],
+    [
+      "K-AFDO-HYB-v2",
+      "K-BASE"
+    ],
+    [
+      "K-AFDO-HYB-v2",
+      "K-BASE"
+    ],
+    [
+      "K-BASE",
+      "K-AFDO-HYB-v2"
+    ],
+    [
+      "K-BASE",
+      "K-AFDO-HYB-v2"
+    ]
+  ],
+  "mechanism": [
+    [
+      "K-BASE",
+      "K-AFDO-HYB-v2"
+    ],
+    [
+      "K-AFDO-HYB-v2",
+      "K-BASE"
+    ],
+    [
+      "K-BASE",
+      "K-AFDO-HYB-v2"
+    ]
+  ],
+  "seed": 20261130,
+  "n": 10,
+  "repetitions": 20000,
+  "epsilon": 0.01,
+  "primary": "pipe",
+  "hypothesis": "H1: HYB-v2 is faster on pipe under epsilon=0.01",
+  "formal_N_sha256": "734cc949810798dcbaf1e87a4ae83c3f3645d255f204ebf748b9c1fdbf9ed84b",
+  "workflow_stats_sha256": "66318a939e9eb8bca7b15ae6076133431290226d27a3f0682fe8b18ef3312887",
+  "candidate_zImage_sha256": "cb554b0fcd2b496ee0499c69abb1b9ab60dc1e4061cf29451a7dde4b4a9690d6",
+  "candidate_profile_sha256": "749ea96ccb1f6593669d66a277cbb7f968ff22f97b4c84d555b57d28a097eb9b",
+  "comparators": [
+    "K-BASE",
+    "K-AFDO-HYB-v2"
+  ],
+  "mechanism_cpus": [
+    3
+  ],
+  "mechanism_events": [
+    "cycles:k",
+    "instructions:k",
+    "r01",
+    "r02",
+    "r10"
+  ],
+  "mechanism_workloads": [
+    "pipe",
+    "mmfault"
+  ],
+  "time_rule": {
+    "mmfault": "workload elapsed_ns / 1e9, excludes final checksum",
+    "forkexec": "workload elapsed_ns / 1e9",
+    "pipe": "external perf-stat wall seconds",
+    "tmpfs": "external perf-stat wall seconds",
+    "syscall": "external perf-stat wall seconds",
+    "tos": "external perf-stat wall seconds"
+  },
+  "temperature": {
+    "opening_gate": 58,
+    "opening_seconds": 300,
+    "max_measurement_start": 60,
+    "T_max": 80
+  },
+  "parameters": {
+    "pipe_loops": 500000,
+    "mmfault_MiB": 64,
+    "mmfault_count": 59,
+    "tmpfs_MiB": 64,
+    "tmpfs_repeats": 8,
+    "syscall_loops": 20000000,
+    "forkexec_count": 12774,
+    "tos": "K1a BASE 60s 1800 frames single-thread decode"
+  },
+  "benchmark_order": [
+    "pipe",
+    "mmfault",
+    "tmpfs",
+    "syscall",
+    "forkexec",
+    "tos"
+  ],
+  "warmups": 1,
+  "timed_rounds": 3,
+  "quiet_busy_below_pct": 2.91,
+  "min_quiet_seconds": 30,
+  "max_quiet_seconds": 600,
+  "before_manifest_sha256": "0f5028613a9640f8510d81b4cf78702e853b32c05caed90b77d5edaa5c0649c9",
+  "locked_utc": "2026-12-01T07:33:04.114581+00:00"
+}
