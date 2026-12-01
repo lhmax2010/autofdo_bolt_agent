@@ -1,6 +1,7 @@
 from io import BytesIO
 import json
 from pathlib import Path
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -56,3 +57,43 @@ class RelinkTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'invalid LLD reproduction member'):
                 layout_relink.seal(bundle,root/'sealed',family='U',provider='codec',linker='/unused')
             self.assertFalse((root/'outside').exists())
+
+
+    def test_ffmpeg_quiet_link_keeps_the_configured_driver(self):
+        package = Path(__file__).resolve().parents[1]/'packages/ffmpeg/build'
+        patch = (package/'launch-layout.patch').read_text().splitlines()
+        recipe = next(line[1:] for line in patch if line.startswith('+\t$$(Q)$$(M6_LINK_CAPTURE)')
+                      and '$$(filter %.o' in line)
+        self.assertIn('M6_RAW_LD:=$(LD)', '\n'.join(patch))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            linker = root/'clang'
+            linker.write_text("""#!/bin/sh
+for arg do
+    case "$arg" in
+        -Wl,--reproduce=*) touch "${arg#-Wl,--reproduce=}" ;;
+    esac
+done
+""")
+            linker.chmod(0o755)
+            original = recipe.replace('$$(Q)', '').replace('$$(M6_RAW_LD)', '$$(LD)')
+            # Run the real FFmpeg quiet-LD expansion through the link recipe.
+            # The old recipe hides the failing wrapper behind a shell semicolon.
+            for variant, line in (('old',original),('corrected',recipe)):
+                makefile = root/(variant+'.mak')
+                makefile.write_text('LD='+str(linker)+'\nM6_RAW_LD:=$(LD)\nM6_LINK_CAPTURE=sh '+
+                    str(package/'m6_capture_link.sh')+'\nM6_CAPTURE_LINKS=1\nexport M6_CAPTURE_LINKS\n'+
+                    'Q=@\nMSG=$@\nNAME=avcodec\nLD_O=-o $@\n'+
+                    '$(eval override LD = @$$(call ECHO,LD,$$(MSG)); $(LD))\n'+
+                    'ECHO = printf "$(1)\\t%s\\n" $(2)\n'+
+                    'define fixture\nrun:\n'+line+'\nendef\n$(eval $(fixture))\n')
+                completed = subprocess.run(['make','-f',str(makefile)],cwd=root,capture_output=True,text=True)
+                self.assertEqual(completed.returncode,0,completed.stderr)
+                bundle = root/'m6-links/avcodec.tar'
+                argv = (root/'m6-links/avcodec.argv').read_bytes().split(b'\0')
+                if variant == 'old':
+                    self.assertIn('@printf',completed.stderr)
+                    self.assertFalse(bundle.exists())
+                else:
+                    self.assertEqual(argv[1].decode(),str(linker))
+                    self.assertTrue(bundle.is_file())
