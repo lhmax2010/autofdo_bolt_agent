@@ -255,5 +255,25 @@ int main(void) {{
             self.assertEqual(trace['records'],[])
 
 
+    def test_qemu_uses_explicit_cpu_and_guest_feature_snapshot(self):
+        from afdo_wf import launch_layout as layout
+
+        args = layout.qemu_startup_command('qemu-arm','root','ffmpeg','libs','cpu.log',['-i','fixture'],
+                                           entry_log='entry.log',profile_pattern='%m-%p.profraw')
+        self.assertEqual(args[:5],['qemu-arm','-cpu','cortex-a72','-L','root'])
+        self.assertIn('AFDO_M6_CPU_LOG=cpu.log',args)
+        self.assertIn('LLVM_PROFILE_FILE=%m-%p.profraw',args)
+        self.assertEqual(args[-5:],['ffmpeg','-threads','1','-i','fixture'])
+        with self.assertRaisesRegex(ValueError,'override'):
+            layout.qemu_startup_command('qemu-arm','root','ffmpeg','libs','cpu.log',['-threads:v','2'])
+        with tempfile.TemporaryDirectory() as temp:
+            snapshot = Path(temp)/'cpu.log'
+            snapshot.write_text('av_get_cpu_flags=0x03\nHWCAP=0x400\nHWCAP2=0x8\n')
+            self.assertEqual(layout.qemu_cpu_snapshot(snapshot),dict(av_get_cpu_flags=3,HWCAP=1024,HWCAP2=8))
+            snapshot.write_text('av_get_cpu_flags=0x03\nHWCAP=0x400\n')
+            with self.assertRaisesRegex(ValueError,'incomplete'):
+                layout.qemu_cpu_snapshot(snapshot)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -115,6 +115,7 @@ def replay(destination, linker, output, *, launcher=(), orderfile=None, temporal
     receipt = json.loads((destination/'sealed.json').read_text())
     root = destination/receipt['root']
     options = []
+    ordered_inputs = {}
     require(not (orderfile and temporal_profile), 'a replay takes one source of startup order')
     require(sha256(linker) == receipt['linker_sha256'], 'relink linker SHA mismatch')
     for name, digest in receipt['members'].items():
@@ -130,6 +131,7 @@ def replay(destination, linker, output, *, launcher=(), orderfile=None, temporal
             path = scratch/name
             shutil.copyfile(source,path)
             options.append(option + path.relative_to(root).as_posix())
+            ordered_inputs[name] = sha256(path)
     if temporal_profile is not None:
         options += ['--bp-startup-sort=function','--verbose-bp-section-orderer']
     if nocg:
@@ -137,7 +139,8 @@ def replay(destination, linker, output, *, launcher=(), orderfile=None, temporal
     require(not output.exists(), 'relink output already exists')
     args = [*map(str,launcher),str(linker),'@response.txt',*options,'-o',str(output)]
     result = subprocess.run(args,cwd=root,capture_output=True,text=True)
-    record = dict(options=options, output=str(output), exit_code=result.returncode,
+    record = dict(options=options, sorting_input_sha256=ordered_inputs, argv=args,
+                  response_sha256=sha256(root/'response.txt'), output=str(output), exit_code=result.returncode,
                   stdout=result.stdout,stderr=result.stderr,compile_profile_sha256=receipt['compile_profile_sha256'])
     if result.returncode == 0:
         record['output_sha256'] = sha256(output)

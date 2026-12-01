@@ -432,3 +432,32 @@ def run_footprints(text, startup_runs, ranked=(), *, bp=False, prefix_entries=No
         result['prefix_runs'] = [summarize(names) for names in starts]
         result['prefix_union'] = summarize(dict.fromkeys(name for run in starts for name in run))
     return result
+
+
+def qemu_startup_command(qemu, sysroot, ffmpeg, libraries, cpu_log, workload, *,
+                         entry_log=None, profile_pattern=None, preload=None):
+    """Use the same explicit CPU and one-thread limits for every estimate."""
+    workload = list(map(str, workload))
+    require(not any(arg == '-threads' or arg.startswith(('-threads:', '-threads=')) for arg in workload),
+            'workload must not override the QEMU estimate thread setting')
+    command = [str(qemu), '-cpu', 'cortex-a72', '-L', str(sysroot),
+               '-E', 'LD_LIBRARY_PATH='+str(libraries),
+               '-E', 'AFDO_M6_CPU_LOG='+str(cpu_log)]
+    variables = [('AFDO_M6_ENTRY_LOG',entry_log),('LLVM_PROFILE_FILE',profile_pattern),('LD_PRELOAD',preload)]
+    for key, value in variables:
+        if value is not None:
+            command.extend(['-E', key+'='+str(value)])
+    return [*command,str(ffmpeg),'-threads','1',*workload]
+
+
+def qemu_cpu_snapshot(path):
+    """Require CPU feature evidence from the guest process which ran FFmpeg."""
+    rows = Path(path).read_text().splitlines()
+    keys = ('av_get_cpu_flags', 'HWCAP', 'HWCAP2')
+    require(len(rows) == len(keys), 'incomplete QEMU CPU snapshot')
+    values = {}
+    for key, row in zip(keys, rows):
+        name, _, value = row.partition('=')
+        require(name == key and re.fullmatch(r'0x[0-9a-f]+',value), 'invalid QEMU CPU snapshot: '+key)
+        values[key] = int(value,16)
+    return values
