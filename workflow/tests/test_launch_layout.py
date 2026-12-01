@@ -152,3 +152,33 @@ int main(void) {
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TemporalFunctionOrderTests(unittest.TestCase):
+    def test_parse_llvm_profile_order_metadata(self):
+        from afdo_wf import launch_layout
+
+        raw = '# Ordered 3 functions\n# ffmpeg.c\nopen\n# filter.c\nfilter\nclose\n'
+        self.assertEqual(launch_layout.parse_function_order(raw), ['open', 'filter', 'close'])
+        with self.assertRaises(ValueError):
+            launch_layout.parse_function_order(raw.replace('3 functions', '4 functions'))
+
+    def test_partition_without_losing_unresolved_or_folded_names(self):
+        from afdo_wf import launch_layout as layout
+
+        def functions(*names):
+            rows = tuple(layout.Function(name, 0x1000 + 4*i, 4) for i, name in enumerate(names))
+            return layout.Text('test', 0x1000, 64, True, rows)
+
+        traced = {'codec': functions('open', 'same', 'lost', 'close'),
+                  'util': functions('same', 'filter')}
+        baseline = {'codec': functions('open.llvm.42', 'same', 'close'),
+                    'util': functions('same', 'filter.llvm.43', 'filter.llvm.44')}
+        names = ['open', 'same', 'unknown', 'filter', 'open.Tgm', 'lost', 'close']
+        lists, evidence = layout.partition_function_order(names, traced, baseline)
+        self.assertEqual(lists, {'codec': ['open.llvm.42', 'same', 'lost', 'close'],
+                                 'util': ['same', 'filter']})
+        self.assertEqual(list(evidence[1]['targets']), ['codec', 'util'])
+        self.assertEqual(evidence[2]['targets'], {})
+        self.assertFalse(evidence[3]['targets']['util']['baseline_match'])
+        self.assertTrue(evidence[4]['targets']['codec']['duplicate'])

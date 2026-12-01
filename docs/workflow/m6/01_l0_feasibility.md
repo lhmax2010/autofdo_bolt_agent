@@ -60,3 +60,11 @@ L0b 预登记 **N=60**、每场景三次。BBB 720p 解码用于训练，ToS 720
 构建准备复用 M1 的锁定 RPM-MD 和 GCC/Clang 依赖清单，计划把已归档的 ARM `compiler-rt-22.1.8-1.6` 与 M1 108 包封成一个公共仓库，用于所有本轮变体。该 ARM runtime 的 SHA 为 `f8228b43c73a2e0b94cff958525f0d0b4a14631bc1b933345388c01ed2a4e625`，历史证据为 raw 版本 10。本轮另安排普通 PGOGEN（P）用于与 T 比较逐函数计数。六组宏以同一 spec 通过本地 `rpmspec` 展开及 BuildRequires 等价核对。已有 GBS armv7l 根中的 readelf 与 bash 已通过 QEMU 5.2.0 `-L` 的轻量探测。构建锁、真实 FFmpeg 运行和自动收尾由实跑收据证明。 [宏核对](evidence/pm-continuation/variant-preparation.txt) · [QEMU 预检](evidence/pm-continuation/qemu_precheck.txt)
 
 **当前 GBS 状态为资源排队。** 首次检查可用空间 44,967,567,360 B，低于 50 GiB；下一次检查仍不足。等待每 600 秒取样，起跑等待上限 7200 秒。当前没有本轮的真实 FFmpeg 构建、有无时序插桩的逐函数计数对照、L0b 页数结果或可删除的 BUILD 树。 [开工等待收据](evidence/pm-continuation/start-gate-receipt.json)
+
+## PM 裁决 · 共享锁与 L-TL
+
+2026-12-01 PST。用户释放磁盘后复查 WORKDIR 所在文件系统。起跑门禁仍为 50 GiB，运行中低于 20 GiB 时只停止本任务单元。每次 GBS 在取得 `temp/host-gbs.lock` 独占锁后复查主机门禁，调用结束即释放。各变体记录门禁采样的启动前可用字节、退出后可用字节和验收清理前 BUILD 树实际分配字节。
+
+L0b 增加 L-TL。它用与 L-BP 相同的已合并 T profdata 运行 `llvm-profdata order`，按 T 构建的 DSO 符号归属拆为三个 orderfile，通过 `--symbol-ordering-file` 链接。列表内保持工具输出先后，保留未归属项、跨 DSO 同名项、无法匹配的名称与 LLD 告警供核对。页数仍从实际 ELF 的符号地址和大小计算。L3 增加 AFDO+TL 与 PGO+TL，待相应阶段授权后试验。
+
+`llvm-profdata order` 将函数作为排序节点，其可选的留出 trace 评估按每页 32 个函数估计。LLD BP 使用输入节的实际大小，两个顺序可能不同。L-TL 使用显式列表，存在对象内嵌调用图时，未命中节保留调用图优先级。原生 L-BP 的未命中节仍无调用图回填。源码见 `llvm/tools/llvm-profdata/llvm-profdata.cpp:3425–3445`、`lld/include/lld/Common/BPSectionOrdererBase.inc:168–214`、`lld/ELF/Writer.cpp:1100–1149`。
