@@ -68,3 +68,5 @@ L0b 预登记 **N=60**、每场景三次。BBB 720p 解码用于训练，ToS 720
 L0b 增加 L-TL。它用与 L-BP 相同的已合并 T profdata 运行 `llvm-profdata order`，按 T 构建的 DSO 符号归属拆为三个 orderfile，通过 `--symbol-ordering-file` 链接。列表内保持工具输出先后，保留未归属项、跨 DSO 同名项、无法匹配的名称与 LLD 告警供核对。页数仍从实际 ELF 的符号地址和大小计算。L3 增加 AFDO+TL 与 PGO+TL，待相应阶段授权后试验。
 
 `llvm-profdata order` 将函数作为排序节点，其可选的留出 trace 评估按每页 32 个函数估计。LLD BP 使用输入节的实际大小，两个顺序可能不同。L-TL 使用显式列表，存在对象内嵌调用图时，未命中节保留调用图优先级。原生 L-BP 的未命中节仍无调用图回填。源码见 `llvm/tools/llvm-profdata/llvm-profdata.cpp:3425–3445`、`lld/include/lld/Common/BPSectionOrdererBase.inc:168–214`、`lld/ELF/Writer.cpp:1100–1149`。
+
+Thumb-2 小样例用同一份时序 profile 生成 TL 列表 `A B C L1`，带内嵌调用图的 ELF 最终顺序为 `A B C L1 D _start`，LLD 无匹配告警。第一次构造取证 ELF 时缺少 build-id，被读取器拒绝。加上正式构建使用的 SHA-1 build-id 后通过。该样例核验取证路径。 [原始函数列表](evidence/pm-tl/tool-order.txt) · [ELF 地址顺序](evidence/pm-tl/final-order.txt) · [SHA-256](evidence/pm-tl/SHA256SUMS)
