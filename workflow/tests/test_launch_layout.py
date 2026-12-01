@@ -150,10 +150,6 @@ int main(void) {
                              [('first',), ('second',)])
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class TemporalFunctionOrderTests(unittest.TestCase):
     def test_parse_llvm_profile_order_metadata(self):
         from afdo_wf import launch_layout
@@ -182,3 +178,82 @@ class TemporalFunctionOrderTests(unittest.TestCase):
         self.assertEqual(evidence[2]['targets'], {})
         self.assertFalse(evidence[3]['targets']['util']['baseline_match'])
         self.assertTrue(evidence[4]['targets']['codec']['duplicate'])
+
+
+class V02LaunchMetrics(unittest.TestCase):
+    def test_identical_local_name_stays_in_its_provider(self):
+        from afdo_wf import launch_layout as layout
+
+        loads = (layout.Load(0x8000, 0x1000, 0x3000, 'RE'),)
+        a = layout.Text('a', 0x8000, 0x2000, True, (Function('local', 0x8ffc, 8),), loads)
+        b = layout.Text('b', 0x8000, 0x2000, True, (Function('local', 0x9000, 16),), loads)
+        metrics = {'codec':layout.run_footprints(a,[('local',), ()],['local']),
+                   'format':layout.run_footprints(b,[(), ()],[])}
+        first = metrics['codec']['runs'][0]
+        self.assertEqual(first['file_ranges'], [(0x1ffc, 0x2004)])
+        self.assertEqual(first['windows']['4096'], 2)
+        self.assertEqual(first['windows']['65536'], 17/16)
+        self.assertEqual(len(first['phase_64k']), 16)
+        self.assertEqual(metrics['codec']['runs'][1]['working_bytes'], 0)
+        self.assertEqual(metrics['codec']['union']['working_bytes'], 8)
+        self.assertEqual(metrics['format']['union']['working_bytes'], 0)
+
+    def test_one_small_match_is_not_high_workset_coverage(self):
+        from afdo_wf import launch_layout as layout
+
+        text = layout.Text('a', 0x1000, 0x200, False, (
+            Function('tiny',0x1000,4), Function('large',0x1004,396),
+        ), (layout.Load(0x1000,0,0x200,'RE'),))
+        result = layout.provider_metrics(text,['tiny','large'],['tiny'],trace_observed=['tiny','large'])
+        self.assertEqual(result['name_existence_rate'], 1)
+        self.assertEqual(result['startup_byte_coverage'], 0.01)
+        self.assertEqual(result['incidental_bytes'], 0)
+
+    def test_bp_keeps_all_copies_and_counts_incidental_bytes(self):
+        from afdo_wf import launch_layout as layout
+
+        text = layout.Text('a', 0x1000, 0x200, True, (
+            Function('same.__uniq.1',0x1000,4), Function('same.__uniq.2',0x1004,12),
+            Function('other',0x1010,4), Function('later',0x1014,20),
+        ), (layout.Load(0x1000,0,0x200,'RE'),))
+        result = layout.provider_metrics(text,['same.__uniq.1','later'],['same','later'],bp=True)
+        self.assertEqual(result['ranking']['ambiguous'], {'same':[0x1000,0x1004]})
+        self.assertEqual(result['startup_bytes_in_front'], 4)
+        self.assertEqual(result['front_sorted_bytes'], 16)
+        self.assertEqual(result['incidental_bytes'], 12)
+        self.assertEqual(result['unranked_function_bytes_in_sorted_span'], 4)
+        self.assertIsNone(result['kendall_tau'])
+
+    def test_runtime_footer_records_calls_after_sealing(self):
+        from afdo_wf import launch_layout as layout
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root/'late.c'
+            source.write_text(f'''
+#define _GNU_SOURCE
+#include <stdio.h>
+static FILE *open_trace(const char *path, const char *mode);
+#define fopen open_trace
+#include "{RUNTIME}"
+#undef fopen
+static FILE *open_trace(const char *path, const char *mode) {{
+    __cyg_profile_func_enter_bare();
+    return fopen(path, mode);
+}}
+int main(void) {{
+    write_trace();
+    return 0;
+}}
+''')
+            target = root/'late'
+            subprocess.run(['cc','-std=c11','-O2','-Wl,--build-id=sha1',str(source),'-ldl','-o',str(target)], check=True)
+            path = root/'entry.tsv'
+            subprocess.run([str(target)],env={**os.environ,'AFDO_M6_ENTRY_LOG':str(path)},check=True)
+            trace = layout.entry_trace(path)
+            self.assertEqual(trace['late'],1)
+            self.assertEqual(trace['records'],[])
+
+
+if __name__ == '__main__':
+    unittest.main()

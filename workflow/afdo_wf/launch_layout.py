@@ -20,12 +20,21 @@ class Function:
 
 
 @dataclass(frozen=True)
+class Load:
+    address: int
+    offset: int
+    file_size: int
+    flags: str
+
+
+@dataclass(frozen=True)
 class Text:
     build_id: str
     address: int
     size: int
     thumb: bool
     functions: tuple
+    loads: tuple = ()
 
 
 def inspect_elf(path, symbols=None):
@@ -63,24 +72,49 @@ def inspect_elf(path, symbols=None):
                 'function outside .text: '+name)
         rows.add(Function(name, address, extent))
     require(rows, '.text defined function symbols absent')
-    return Text(ident, lo, length, thumb, tuple(sorted(rows, key=lambda f: (f.address, f.name, f.size))))
+    loads = []
+    for line in read('-l', str(path)).splitlines():
+        fields = line.split()
+        if fields and fields[0] == 'LOAD':
+            offset, address, _, file_size = map(lambda value: int(value, 16), fields[1:5])
+            loads.append(Load(address, offset, file_size, ''.join(fields[6:-1])))
+    require(any('E' in row.flags and row.address <= lo <= lo+length <= row.address+row.file_size for row in loads),
+            '.text not fully covered by an executable PT_LOAD')
+    return Text(ident, lo, length, thumb, tuple(sorted(rows, key=lambda f: (f.address, f.name, f.size))), tuple(loads))
 
 
-def parse_trace(path):
+def entry_trace(path):
+    """Read both historical and v0.2 traces, including late callback counts."""
     rows = Path(path).read_text().splitlines()
     require(len(rows) >= 2, 'entry trace is incomplete')
     header, expected, dropped = rows[0].split('\t')
-    require(header == 'M6-entry-v1' and int(dropped) == 0, 'entry trace overflow or bad header')
-    require(rows[-1] == 'END\t0', 'entry trace unresolved or incomplete')
+    require(header in ('M6-entry-v1', 'M6-entry-v2') and int(dropped) == 0,
+            'entry trace overflow or bad header')
+    footer = rows[-1].split('\t')
+    version = int(header[-1])
+    require(footer[:2] == ['END', '0'] and len(footer) == version+1
+            and (version == 1 or footer[2].isdecimal()), 'entry trace unresolved or incomplete')
+    late = int(footer[2]) if version == 2 else None
     require(len(rows)-2 == int(expected), 'entry trace row count mismatch')
     result = []
+    load_bias = {}
     for line_no, line in enumerate(rows[1:-1]):
-        index, build_id, pc = line.split('\t')
+        columns = line.split('\t')
+        require(len(columns) == version+2, 'entry trace column count mismatch')
+        index, build_id, pc = columns[:3]
+        if version == 2:
+            require(re.fullmatch(r'[0-9a-f]+', columns[3]), 'invalid ELF load bias')
+            bias = int(columns[3], 16)
+            require(load_bias.setdefault(build_id, bias) == bias, 'inconsistent ELF load bias')
         require(int(index) == line_no and re.fullmatch(r'(?:[0-9a-f]{2})+', build_id)
                 and re.fullmatch(r'[0-9a-f]+', pc),
                 'entry trace identity or sequence mismatch')
         result.append((build_id, int(pc, 16)))
-    return result
+    return dict(records=result, version=version, late=late, load_bias=load_bias)
+
+
+def parse_trace(path):
+    return entry_trace(path)['records']
 
 
 def symbolize(records, targets):
@@ -281,3 +315,120 @@ def partition_function_order(names, instrumented, baseline):
             lists[dso][entry] = None
         assignments.append(dict(name=name, targets=targets))
     return {dso: list(entries) for dso, entries in lists.items()}, assignments
+
+
+def file_spans(text, virtual_spans):
+    """Map exact virtual byte ranges through the file-backed executable loads."""
+    result = []
+    for begin, end in merge_spans(virtual_spans):
+        regions = []
+        for load in text.loads:
+            if 'E' not in load.flags:
+                continue
+            first = max(begin,load.address)
+            last = min(end,load.address+load.file_size)
+            if first < last:
+                regions.append((first,last))
+                result.append((load.offset+first-load.address,load.offset+last-load.address))
+        require(interval_bytes(regions) == end-begin, 'function range not covered by an executable file-backed PT_LOAD')
+    return merge_spans(result)
+
+
+def count_windows(spans, size, phase=0):
+    return interval_bytes(((begin+phase)//size,(end-1+phase)//size+1) for begin,end in spans)
+
+
+def intersection_bytes(left, right):
+    # Both sets are disjoint and sorted after merging. Walk each at most once.
+    a, b = merge_spans(left), merge_spans(right)
+    i = j = total = 0
+    while i < len(a) and j < len(b):
+        total += max(0,min(a[i][1],b[j][1])-max(a[i][0],b[j][0]))
+        if a[i][1] <= b[j][1]:
+            i += 1
+        else:
+            j += 1
+    return total
+
+
+def named_code(text, names, *, roots=False):
+    """Apply the exact-list or all-root-replicas lookup to one provider only."""
+    index = defaultdict(list)
+    for function in text.functions:
+        key = profile_symbol(function.name) if roots else function.name
+        index[key].append(function)
+    names = tuple(names)
+    found = [index.get(name, ()) for name in names]
+    locations = [{row.address for row in group} for group in found]
+    locations_with_aliases = Counter(row.address for row in text.functions)
+    coordinates = [next(iter(rows)) for rows in locations if len(rows) == 1]
+    functions = {row for group in found for row in group}
+    spans = merge_spans((row.address,row.address+row.size) for row in functions)
+    evidence = dict(entries=len(names), matched=sum(map(bool,found)),
+                    missing=[name for name,group in zip(names,found) if not group],
+                    ambiguous={name:sorted(rows) for name,rows in zip(names,locations) if len(rows)>1},
+                    alias_or_icf_addresses=sorted({row.address for row in functions if locations_with_aliases[row.address]>1}),
+                    zero_sized=sorted({row.name for row in functions if not row.size}))
+    return spans, coordinates, evidence
+
+
+def provider_metrics(text, startup, ranked=(), *, bp=False, page_size=4096, trace_observed=()):
+    """Report one startup set and one linker ranking, with gaps and coverage in bytes."""
+    require(page_size > 0 and 65536 % page_size == 0, 'invalid page size for 64 KiB phase model')
+    working, _, work_names = named_code(text,startup)
+    ordered, addresses, rank_names = named_code(text,ranked,roots=bp)
+    known, _, _ = named_code(text,trace_observed)
+    mapped = file_spans(text,working)
+    phases = [count_windows(mapped,65536,p) for p in range(0,65536,page_size)] if text.thumb else [
+        count_windows(mapped,65536)]
+    all_functions = merge_spans((f.address,f.address+f.size) for f in text.functions)
+    # Ignore alignment padding when checking front contiguity. Any unranked
+    # function bytes stop the prefix, even when followed by more ranked items.
+    prefix = []
+    for begin, end in all_functions:
+        for rank_begin, rank_end in ordered:
+            if rank_begin <= begin < rank_end:
+                prefix.append((begin,min(end,rank_end)))
+                break
+        if not prefix or prefix[-1][1] != end:
+            break
+    footprint = interval_bytes(working)
+    rank_span = (ordered[0][0],ordered[-1][1]) if ordered else None
+    ranked_work = intersection_bytes(ordered,working)
+    range_functions = intersection_bytes(all_functions,[rank_span]) if rank_span else 0
+    inside_rank = intersection_bytes(working,[rank_span]) if rank_span else 0
+    return dict(workset=work_names, ranking=rank_names,
+                name_existence_rate=rank_names['matched']/rank_names['entries'] if rank_names['entries'] else None,
+                windows={str(page_size):count_windows(mapped,page_size),'65536':sum(phases)/len(phases),
+                         '131072':count_windows(mapped,131072)},
+                phase_64k=phases, block_128k_assumed_aligned=True,
+                working_bytes=footprint, excluded_text_bytes=text.size-interval_bytes(known),
+                address_span=working[-1][1]-working[0][0] if working else 0,
+                sorted_address_range=rank_span, ranked_bytes=interval_bytes(ordered),
+                startup_bytes_in_front=intersection_bytes(prefix,working),
+                startup_byte_coverage=intersection_bytes(prefix,working)/footprint if footprint else None,
+                incidental_bytes=interval_bytes(ordered)-ranked_work,
+                non_working_function_bytes_in_sorted_span=range_functions-inside_rank,
+                alignment_padding_in_sorted_span=(rank_span[1]-rank_span[0]-range_functions) if rank_span else 0,
+                unranked_function_bytes_in_sorted_span=range_functions-interval_bytes(ordered),
+                prefix_offset=rank_span[0]-text.address if rank_span else None,
+                front_sorted_bytes=interval_bytes(prefix),
+                kendall_tau=kendall_address_tau(addresses) if not bp else None,
+                file_ranges=mapped)
+
+
+def run_footprints(text, startup_runs, ranked=(), *, bp=False, prefix_entries=None, page_size=4096):
+    """Keep each held-out startup and its union separate, including prefix scope."""
+    runs = [tuple(names) for names in startup_runs]
+    require(runs, 'no held-out startup runs')
+    require(prefix_entries is None or prefix_entries > 0, 'starting prefix must contain positive entries')
+    union = tuple(dict.fromkeys(name for run in runs for name in run))
+    def summarize(names):
+        return provider_metrics(text,names,ranked,bp=bp,page_size=page_size,trace_observed=union)
+    result = dict(runs=[summarize(names) for names in runs],union=summarize(union))
+    if prefix_entries is not None:
+        starts = [names[:prefix_entries] for names in runs]
+        result['prefix_entries'] = prefix_entries
+        result['prefix_runs'] = [summarize(names) for names in starts]
+        result['prefix_union'] = summarize(dict.fromkeys(name for run in starts for name in run))
+    return result
