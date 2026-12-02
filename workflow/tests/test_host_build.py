@@ -99,13 +99,13 @@ class SharedBuildLock(unittest.TestCase):
     def test_reduced_job_floor_keeps_other_startup_gates_and_default(self):
         host = {'build_start_mem_gib': 10}
         sample = dict(READY, mem_available=10 * build.GIB, io_full_avg60=0.2)
-        self.assertTrue(build.can_start(sample, host))
+        self.assertTrue(build.can_start(sample, host=host))
         self.assertFalse(build.can_start(sample))
         for overrides in ({'load1': 12}, {'disk_free': 50 * build.GIB - 1},
                           {'io_full_avg60': 20}, {'io_pressure_waived': True},
                           {'mem_available': 10 * build.GIB - 1}):
-            self.assertFalse(build.can_start(dict(sample, **overrides), host), overrides)
-        self.assertFalse(build.can_start(dict(READY, mem_available=10 * build.GIB), host))
+            self.assertFalse(build.can_start(dict(sample, **overrides), host=host), overrides)
+        self.assertFalse(build.can_start(dict(READY, mem_available=10 * build.GIB), host=host))
         for value in (9, 17, '10', True):
             with self.assertRaises(GateError):
                 build.startup_floor({'build_start_mem_gib': value})

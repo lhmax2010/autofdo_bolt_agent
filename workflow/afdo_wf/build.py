@@ -66,7 +66,7 @@ def startup_checks(sample, host=None):
     return checks
 
 
-def can_start(sample, host=None):
+def can_start(sample, *, host=None):
     return all(check['passed'] for check in startup_checks(sample, host).values())
 
 
@@ -150,7 +150,7 @@ def execute(argv, source, workdir, out, env=None, *, host=None, workflow='workfl
         for sig in (signal.SIGTERM, signal.SIGINT):
             old[sig] = signal.signal(sig, interrupted)
         coordination.acquire()
-        ready = coordination.ready(sample_host, lambda readings: can_start(readings, host))
+        ready = coordination.ready(sample_host, lambda readings: can_start(readings, host=host))
         events.append(ready)
         save(out/'resources.json', events)
         result.update(start_resources=ready, wait_seconds=time.monotonic()-start)
