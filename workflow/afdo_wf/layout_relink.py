@@ -137,7 +137,9 @@ def replay(destination, linker, output, *, launcher=(), orderfile=None, temporal
     if nocg:
         options.append('--call-graph-profile-sort=none')
     require(not output.exists(), 'relink output already exists')
-    args = [*map(str,launcher),str(linker),'@response.txt',*options,'-o',str(output)]
+    response = root/'response.txt'
+    diagnostics = ['--why-extract='] if '--why-extract' in response.read_text() else []
+    args = [*map(str,launcher),str(linker),'@response.txt',*diagnostics,*options,'-o',str(output)]
     result = subprocess.run(args,cwd=root,capture_output=True,text=True)
     record = dict(options=options, sorting_input_sha256=ordered_inputs, argv=args,
                   response_sha256=sha256(root/'response.txt'), output=str(output), exit_code=result.returncode,
