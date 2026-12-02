@@ -79,6 +79,39 @@ class SharedBuildLock(unittest.TestCase):
         self.assertTrue(record['owner']['started_utc'].endswith('+00:00'))
         self.assert_released()
 
+    def test_job_start_memory_is_recorded_with_fixed_scope_and_runtime_floor(self):
+        self.resources.return_value = dict(READY, mem_available=10 * build.GIB, io_full_avg60=19.99)
+        host = {'build_start_mem_gib': 10, 'shared_host_recovery': True}
+        outcome = self.run_build(host=host)
+        self.assertEqual(outcome['status'], 'success')
+        policy = dict(start_minimum_bytes=10 * build.GIB, stop_below_bytes=6 * build.GIB,
+                      scope_max_bytes=6 * build.GIB)
+        self.assertEqual(outcome['build_memory_policy'], policy)
+        self.assertEqual(self.record()['build_memory_policy'], policy)
+        self.assertIn('MemoryMax=6G', self.launch.call_args.args[0])
+        self.assertIn('CPUQuota=100%', self.launch.call_args.args[0])
+        self.assertTrue(build.stop_needed(dict(READY, mem_available=6 * build.GIB - 1), 0,
+                                          reduced_startup=True)[1])
+        self.assertFalse(build.stop_needed(dict(READY, mem_available=6 * build.GIB), 0,
+                                           reduced_startup=True)[1])
+        self.assert_released()
+
+    def test_reduced_job_floor_keeps_other_startup_gates_and_default(self):
+        host = {'build_start_mem_gib': 10}
+        sample = dict(READY, mem_available=10 * build.GIB, io_full_avg60=0.2)
+        self.assertTrue(build.can_start(sample, host))
+        self.assertFalse(build.can_start(sample))
+        for overrides in ({'load1': 12}, {'disk_free': 50 * build.GIB - 1},
+                          {'io_full_avg60': 20}, {'io_pressure_waived': True},
+                          {'mem_available': 10 * build.GIB - 1}):
+            self.assertFalse(build.can_start(dict(sample, **overrides), host), overrides)
+        self.assertFalse(build.can_start(dict(READY, mem_available=10 * build.GIB), host))
+        for value in (9, 17, '10', True):
+            with self.assertRaises(GateError):
+                build.startup_floor({'build_start_mem_gib': value})
+        with self.assertRaises(GateError):
+            build.startup_floor(dict(host, shared_host_recovery=True, recovery_io_pressure_waived=True))
+
     def test_waits_for_existing_flock_without_replacing_file(self):
         with self.lock.open('w+') as owner:
             inode = self.lock.stat().st_ino
