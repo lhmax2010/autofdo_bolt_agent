@@ -1,0 +1,209 @@
+{
+  "apply_check": "passed",
+  "board_source": "0fac5de6a63091d141ad1cd3ed9d9e92b8dde708",
+  "config": {
+    "CONFIG_ARM_LPAE": "CONFIG_ARM_LPAE=y",
+    "CONFIG_CC_HAS_NO_PROFILE_FN_ATTR": "CONFIG_CC_HAS_NO_PROFILE_FN_ATTR=y",
+    "CONFIG_GCOV_KERNEL": "CONFIG_GCOV_KERNEL=y",
+    "CONFIG_GCOV_PROFILE_ALL": "# CONFIG_GCOV_PROFILE_ALL is not set",
+    "CONFIG_MMU": "CONFIG_MMU=y",
+    "CONFIG_PREEMPT_RCU": "absent (n)",
+    "CONFIG_PREEMPT_VOLUNTARY": "CONFIG_PREEMPT_VOLUNTARY=y",
+    "CONFIG_TREE_RCU": "CONFIG_TREE_RCU=y",
+    "CONFIG_UACCESS_WITH_MEMCPY": "CONFIG_UACCESS_WITH_MEMCPY=y"
+  },
+  "patch_base": "14d2c5b1435e0a4a2b67dae45bc549092b6171dd",
+  "patch_sha256": "e9288b88ab5699f681ae0e22f6487e9e1484defce3363c6fc2985f7ad129a127",
+  "selected_gcov_TUs": 327,
+  "targets_already_instrumented": [],
+  "targets_linked": [
+    "arch/arm/mm/mmu.o",
+    "kernel/rcu/tree.o"
+  ],
+  "unchanged_source_references": {
+    "arch/arm/lib/copy_from_user.S": [
+      {
+        "line": 17,
+        "text": " *\tsize_t arm_copy_from_user(void *to, const void *from, size_t n)"
+      },
+      {
+        "line": 108,
+        "text": "WEAK(arm_copy_from_user)"
+      },
+      {
+        "line": 116,
+        "text": "ENDPROC(arm_copy_from_user)"
+      }
+    ],
+    "arch/arm/lib/uaccess_with_memcpy.c": [
+      {
+        "line": 259,
+        "text": "arm_copy_from_user(void *to, const void __user *from, unsigned long n)"
+      }
+    ],
+    "arch/arm/mm/mmu.c": [
+      {
+        "line": 141,
+        "text": "static int __init early_cachepolicy(char *p)"
+      },
+      {
+        "line": 180,
+        "text": "static int __init early_nocache(char *__unused)"
+      },
+      {
+        "line": 189,
+        "text": "static int __init early_nowrite(char *__unused)"
+      },
+      {
+        "line": 199,
+        "text": "static int __init early_ecc(char *p)"
+      },
+      {
+        "line": 212,
+        "text": "static int __init early_cachepolicy(char *p)"
+      },
+      {
+        "line": 360,
+        "text": "static pte_t * __init pte_offset_early_fixmap(pmd_t *dir, unsigned long addr)"
+      },
+      {
+        "line": 375,
+        "text": "void __init early_fixmap_init(void)"
+      },
+      {
+        "line": 727,
+        "text": "static void __init *early_alloc(unsigned long sz)"
+      },
+      {
+        "line": 760,
+        "text": "static pte_t * __init early_pte_alloc(pmd_t *pmd, unsigned long addr,"
+      },
+      {
+        "line": 1049,
+        "text": "void __init vm_reserve_area_early(unsigned long addr, unsigned long size,"
+      },
+      {
+        "line": 1171,
+        "text": "static int __init early_vmalloc(char *arg)"
+      },
+      {
+        "line": 1640,
+        "text": "static void __init early_paging_init(const struct machine_desc *mdesc)"
+      },
+      {
+        "line": 1714,
+        "text": "static void __init early_paging_init(const struct machine_desc *mdesc)"
+      },
+      {
+        "line": 1733,
+        "text": "static void __init early_fixmap_shutdown(void)"
+      },
+      {
+        "line": 1766,
+        "text": "void __init paging_init(const struct machine_desc *mdesc)"
+      },
+      {
+        "line": 1804,
+        "text": "void __init early_mm_init(const struct machine_desc *mdesc)"
+      },
+      {
+        "line": 1810,
+        "text": "void set_ptes(struct mm_struct *mm, unsigned long addr,"
+      }
+    ],
+    "include/linux/compiler_types.h": [
+      {
+        "line": 385,
+        "text": "#define __noinstr_section(section)\t\t\t\t\t\\"
+      },
+      {
+        "line": 387,
+        "text": "\t__no_kcsan __no_sanitize_address __no_profile __no_sanitize_coverage \\"
+      },
+      {
+        "line": 390,
+        "text": "#define noinstr __noinstr_section(\".noinstr.text\")"
+      },
+      {
+        "line": 400,
+        "text": " *     noinstr."
+      },
+      {
+        "line": 402,
+        "text": "#define __cpuidle __noinstr_section(\".cpuidle.text\")"
+      }
+    ],
+    "include/linux/pgtable.h": [
+      {
+        "line": 249,
+        "text": "#ifndef set_ptes"
+      },
+      {
+        "line": 251,
+        "text": " * set_ptes - Map consecutive pages to a contiguous range of addresses."
+      },
+      {
+        "line": 268,
+        "text": "static inline void set_ptes(struct mm_struct *mm, unsigned long addr,"
+      },
+      {
+        "line": 282,
+        "text": "#define set_pte_at(mm, addr, ptep, pte) set_ptes(mm, addr, ptep, pte, 1)"
+      }
+    ],
+    "kernel/rcu/tree.c": [
+      {
+        "line": 584,
+        "text": "noinstr void rcu_irq_work_resched(void)"
+      },
+      {
+        "line": 5783,
+        "text": "#include \"tree_plugin.h\""
+      }
+    ],
+    "kernel/rcu/tree_plugin.h": [
+      {
+        "line": 972,
+        "text": "void rcu_all_qs(void)"
+      },
+      {
+        "line": 993,
+        "text": "EXPORT_SYMBOL_GPL(rcu_all_qs);"
+      }
+    ],
+    "kernel/sched/core.c": [
+      {
+        "line": 7263,
+        "text": "\trcu_all_qs();"
+      }
+    ],
+    "mm/highmem.c": [
+      {
+        "line": 518,
+        "text": "#ifndef arch_kmap_local_set_pte"
+      },
+      {
+        "line": 519,
+        "text": "#define arch_kmap_local_set_pte(mm, vaddr, ptep, ptev)\t\\"
+      },
+      {
+        "line": 567,
+        "text": "\tarch_kmap_local_set_pte(&init_mm, vaddr, kmap_pte, pteval);"
+      }
+    ],
+    "scripts/Makefile.lib": [
+      {
+        "line": 156,
+        "text": "ifeq ($(CONFIG_GCOV_KERNEL),y)"
+      },
+      {
+        "line": 270,
+        "text": "objtool-args-$(CONFIG_HAVE_NOINSTR_HACK)\t\t+= --hacks=noinstr"
+      },
+      {
+        "line": 285,
+        "text": "objtool-args-$(or $(CONFIG_GCOV_KERNEL),$(CONFIG_KCOV))\t+= --no-unreachable"
+      }
+    ]
+  }
+}

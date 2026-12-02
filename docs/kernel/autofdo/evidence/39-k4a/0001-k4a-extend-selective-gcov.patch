@@ -1,0 +1,21 @@
+diff --git a/kernel/rcu/Makefile b/kernel/rcu/Makefile
+--- a/kernel/rcu/Makefile
++++ b/kernel/rcu/Makefile
+@@ -14,5 +14,6 @@
+ obj-$(CONFIG_RCU_SCALE_TEST) += rcuscale.o
+ obj-$(CONFIG_RCU_REF_SCALE_TEST) += refscale.o
+ obj-$(CONFIG_TREE_RCU) += tree.o
++GCOV_PROFILE_tree.o := y
+ obj-$(CONFIG_TINY_RCU) += tiny.o
+ obj-$(CONFIG_RCU_NEED_SEGCBLIST) += rcu_segcblist.o
+diff --git a/arch/arm/mm/Makefile b/arch/arm/mm/Makefile
+--- a/arch/arm/mm/Makefile
++++ b/arch/arm/mm/Makefile
+@@ -8,6 +8,7 @@
+ obj-$(CONFIG_MMU)		+= fault-armv.o flush.o idmap.o ioremap.o \
+ 				   mmap.o pgd.o mmu.o pageattr.o
+ KASAN_SANITIZE_mmu.o		:= n
++GCOV_PROFILE_mmu.o := y
+ 
+ ifneq ($(CONFIG_MMU),y)
+ obj-y				+= nommu.o
