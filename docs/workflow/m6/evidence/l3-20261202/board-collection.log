@@ -1,0 +1,35 @@
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-20261202/board_collection.py", line 211, in opened
+    yield self
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-20261202/board_collection.py", line 287, in collect
+    session.collect('collect-l3',local/'collect-l3.sh',[])
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-20261202/board_collection.py", line 150, in collect
+    self.pull_generated(generated)
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-20261202/board_collection.py", line 188, in pull_generated
+    self.sh(f'rmdir {quote(generated)} && test "$(sha256sum {quote(archive)})" = "{digest}  {archive}" && rm -- {quote(archive)}')
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-20261202/board_collection.py", line 108, in sh
+    return self.board.shell(command, False, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/transport.py", line 87, in shell
+    self.transport_ok(int(matches[-1][1])==0,"remote command failed: "+body+err)
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/transport.py", line 33, in transport_ok
+    require(ok,message,'environment')
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/common.py", line 28, in require
+    raise GateError(message, reason, code)
+afdo_wf.common.GateError: remote command failed: rmdir: /tmp/afdo_probe/m6-l3-20261202/collect-l3: Directory not empty
+
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-20261202/board_collection.py", line 293, in <module>
+    collect(*map(Path,sys.argv[1:4]))
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-20261202/board_collection.py", line 261, in collect
+    with session.opened():
+  File "/usr/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-20261202/board_collection.py", line 238, in opened
+    require(not self.data and not errors and final==self.baseline, 'L3 collection cleanup unverified', 'recovery-required')
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/common.py", line 28, in require
+    raise GateError(message, reason, code)
+afdo_wf.common.GateError: L3 collection cleanup unverified

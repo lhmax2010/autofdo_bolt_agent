@@ -42,6 +42,10 @@
 
 推送仍失败时：原样记录报错后停下，不索要令牌，不修改任何认证配置。
 
+## 2026-12-02 · M6 L3 执行
+
+- 停在 board-collection。P 族入口未通过，C5、C6 未运行。 [执行报告](workflow/m6/09_l3_execution.md)
+
 ## 2026-12-02 · M2b RPi4 S1 I/O 保护停点
 
 - S0 收据与冻结依赖复验通过。仅本次 FFmpeg job 的 10 GiB 启动门槛生效；BASE 启动后因连续两次 I/O full avg60 ≥70% 停止，主机锁已释放。停在 S1，未生成 RPi4 PGO profdata。 [停点报告](workflow/m2b/09_rpi4_io_stop.md)
