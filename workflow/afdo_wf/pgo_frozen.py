@@ -5,10 +5,13 @@ import re
 from .common import json_load, require, sha256
 
 MACRO = 'pgo_runtime_evr'
+BASELINE_PACKAGES = {'armv7l': 108, 'aarch64': 109}
 
 
 def verify(split, workdir, arch):
     workdir = Path(workdir).resolve()
+    require(arch in BASELINE_PACKAGES, 'unsupported frozen PGO architecture')
+    baseline_count = BASELINE_PACKAGES[arch]
 
     def checked(path):
         value = Path(path).resolve()
@@ -51,12 +54,12 @@ def verify(split, workdir, arch):
         sets[key]=items
         inputs.extend([manifest_path,conf,meta])
     extra = name + '.rpm'
-    require(len(sets['common'])==109 and extra not in sets['common']
+    require(len(sets['common'])==baseline_count and extra not in sets['common']
             and sets['pgogen']=={**sets['common'], extra:runtime['sha256']},
             'only the declared compiler-rt RPM may differ in PGOGEN','identity',3)
     common=split['common']['frozen_packages']
     pgogen=split['pgogen']['frozen_packages']
-    require(len(common)==len(set(common))==109 and len(pgogen)==110
+    require(len(common)==len(set(common))==baseline_count and len(pgogen)==baseline_count+1
             and sorted(pgogen)==sorted([*common,runtime['installed_record']]),
             'invalid installed package lock for PGOGEN','identity',3)
     return inputs
