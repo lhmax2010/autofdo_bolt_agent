@@ -1,0 +1,39 @@
+RPi4 PLAT, board source search (read-only)
+Roots, resourced command and optional config files, verified in scoped root session:
+fault_around_bytes=4096
+read_ahead_kb=128
+path=/etc
+path=/usr/etc
+path=/usr/lib/systemd
+path=/usr/lib/tmpfiles.d
+path=/usr/lib/resourced
+path=/usr/libexec
+ExecStart=/usr/bin/resourced
+ls: cannot access /proc/config.gz: No such file or directory
+ls: cannot access /boot/config-6.12.80-arm-rpi4-v7l: No such file or directory
+
+Unprivileged find diagnostics (root repeated the same search):
+find: `/etc/buxton2': Permission denied
+find: `/etc/smack/onlycap': Permission denied
+find: `/etc/systemd/system/multi-user.target.wants': Permission denied
+
+No setter matched in the searched ordinary text files. The root scan reported no permission errors.
+Source scope: same-filesystem ordinary text files smaller than 2 MiB; account shadow files excluded.
+Raw search and command SHA are in raw-index.json.
+
+Archived K checkout: temp/kernel-afdo-k0/linux-rpi-board
+Commit: 0fac5de6a63091d141ad1cd3ed9d9e92b8dde708
+mm/memory.c:5194–5195 static unsigned long fault_around_pages = 65536 >> PAGE_SHIFT
+mm/memory.c:5198–5201 debugfs readback left-shifts the page value by PAGE_SHIFT
+mm/memory.c:5296–5297 a single page disables fault-around (fault_around_pages > 1)
+mm/memory.c:5310–5313 do_read_fault tries do_fault_around only through that guard
+K1a .config: temp/kernel-afdo-k1/base-0fac5de6/artifacts/arm-rpi4/.config
+SHA-256: 62e3b8512d8bd4a336410a9468afd8c1ed338b9030dc69c754dbccf888617ba5
+CONFIG_ARM=y (276), CONFIG_PAGE_SHIFT=12 (671), CONFIG_DEBUG_FS=y (6788)
+K-BASE-S2 .config: temp/kernel-afdo-k0/k1f-2/kbase-s2/artifacts/arm-rpi4/.config
+SHA-256: 582f0882b77f9e84e3ed9605525fc5c05de8b933ca77e34c8d55bb4165a3334d
+CONFIG_ARM=y (276), CONFIG_PAGE_SHIFT=12 (673), CONFIG_DEBUG_FS=y (6790)
+
+No matching PLAT source/config identity: docs/kernel/autofdo/00_feasibility.md:82,327.
+TV product observations: the archived .25/.13 probe reports do not contain this setting.
+An unavailable exact PLAT match leaves the origin and TV applicability unknown.

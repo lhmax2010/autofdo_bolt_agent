@@ -1,0 +1,11 @@
+{
+  "role": "L1 pressure calibration, U-DEF only, no timing comparison",
+  "scene": "ToS 720p, one frame, CPU3",
+  "mib_grid_descending": [256, 128, 96, 64, 48, 32],
+  "repetitions_per_candidate": 6,
+  "comparison": "paired constrained minus unlimited, alternating order; distinct groups per observation",
+  "metric": "unique target file pages touched in the first F run that incur a major fault in the second F run",
+  "interval": "paired t, two-sided confidence 1 - 0.05/6",
+  "conditions": "every media and non-target DSO remains resident and zero external termination; if any candidate qualifies, verify 20 consecutive starts without OOM/LMK",
+  "second_start_delay_seconds": 1
+}
