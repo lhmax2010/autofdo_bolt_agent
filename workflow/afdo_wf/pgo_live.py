@@ -191,6 +191,11 @@ class InstrumentedPGO:
         return result
 
     def pgo_rebuild(self, out, store):
+        audit = self.pgo_rebuild_host(out, store)
+        return self.pgo_rebuild_board(out, store, audit)
+
+    def pgo_rebuild_host(self, out, store):
+        """Build and audit under host admission before starting a board session."""
         base = self.details(store,'build')
         converted = self.details(store,'convert')
         archive = pgo.archive_lock(self.job['afdo_profile'])
@@ -228,23 +233,28 @@ class InstrumentedPGO:
         control = buildlock.reproducible_control(identity(base), identity(repeat))
         save(out/'base-repeat.json', dict(identical=control == 'BASE', base=identity(base), repeat=identity(repeat)))
         require(control == 'BASE', 'BASE-r and BASE ELF identities differ')
+        return dict(control=control, buildlock=gates, candidate=candidate, variants=variants,
+                    consumption=dict(passed=True, pgo=matched, afdo=afdo_receipt),
+                    pgo_evidence=dict(control=control, afdo_profile_sha256=self.job['afdo_profile']['sha256'],
+                                      warning_counts=matched['warning_counts'], coverage=matched['coverage']),
+                    bound_files=[item['path'] for variant in variants.values() for item in variant['rpms']])
+
+    def pgo_rebuild_board(self, out, store, audit):
+        """Verify deployment against the previously accepted PLAT oracle."""
+        control = audit['control']
+        variants = audit['variants']
         deployed = self.details(store,'deploy')
         deployments = {
-            'BASE': deployed['deployment'] if control == 'BASE' else self.deploy_variant(repeat,out),
-            'AFDO': self.deploy_variant(afdo,out),
-            'PGO': self.deploy_variant(candidate,out),
+            'BASE': deployed['deployment'] if control == 'BASE' else self.deploy_variant(variants['BASE-r'],out),
+            'AFDO': self.deploy_variant(variants['AFDO'],out),
+            'PGO': self.deploy_variant(variants['PGO'],out),
         }
         for label, variant in deployments.items():
             variant['variant'] = control if label == 'BASE' else label
             for item in self.inputs:
                 actual = self.oracle('pgo-audit-'+label+'-'+item['id'], item, variant, out)
                 board.oracle_check(deployed['oracles'][item['id']], actual)
-        return dict(control=control, deployments=deployments, buildlock=gates, candidate=candidate,
-                    variants=variants,
-                    consumption=dict(passed=True, pgo=matched, afdo=afdo_receipt),
-                    pgo_evidence=dict(control=control, afdo_profile_sha256=self.job['afdo_profile']['sha256'],
-                                      warning_counts=matched['warning_counts'], coverage=matched['coverage']),
-                    bound_files=[item['path'] for variant in variants.values() for item in variant['rpms']])
+        return {**audit, 'deployments': deployments}
 
     def recover_pgo_block(self, error, out):
         """Re-establish only the authorized target before retrying a whole block."""
