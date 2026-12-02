@@ -42,6 +42,10 @@
 
 推送仍失败时：原样记录报错后停下，不索要令牌，不修改任何认证配置。
 
+## 2026-12-02 · M6 L3 P1 链接停点
+
+- P1-DEF 的 GBS 退出码 1，LLD 报 libavutil.so 中 llvm.log10.f64 未定义引用。A 独立继续。 [报告](workflow/m6/11_l3_p1_link_stop.md)
+
 ## 2026-12-02 · M6 L3 分族与 M2b I/O 重试
 
 - A 与 P1 独立执行。P 等待 M2b S5，截止从 A/P1 正式计时全部完成起算 48 小时。M2b 已授权按原 I/O 门禁重试。 [裁决](workflow/m6/10_l3_independent_start.md)
