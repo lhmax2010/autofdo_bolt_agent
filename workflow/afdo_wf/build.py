@@ -39,10 +39,20 @@ def resources(workdir, *, shared_host_recovery=False, waive_io_pressure=False):
         sample['io_pressure_waived'] = waive_io_pressure
     return sample
 
-def startup_checks(sample):
+def startup_floor(host=None):
+    value = (host or {}).get('build_start_mem_gib', 16)
+    require(type(value) is int and 10 <= value <= 16,
+            'host.build_start_mem_gib must be an integer from 10 to 16', 'usage')
+    require(value == 16 or not io_pressure_waived(host),
+            'reduced build startup memory requires the I/O pressure gate', 'usage')
+    return value * GIB
+
+
+def startup_checks(sample, host=None):
+    minimum = startup_floor(host)
     checks = {
-        'mem_available': dict(value=sample['mem_available'], minimum=16 * GIB,
-                              unit='bytes', passed=sample['mem_available'] >= 16 * GIB),
+        'mem_available': dict(value=sample['mem_available'], minimum=minimum,
+                              unit='bytes', passed=sample['mem_available'] >= minimum),
         'load1': dict(value=sample['load1'], exclusive_maximum=12,
                       passed=sample['load1'] < 12),
         'disk_free': dict(value=sample['disk_free'], minimum=50 * GIB,
@@ -51,11 +61,13 @@ def startup_checks(sample):
     if 'io_full_avg60' in sample and not sample.get('io_pressure_waived'):
         value = sample['io_full_avg60']
         checks['io_full_avg60'] = dict(value=value, exclusive_maximum=20, unit='percent', passed=0 <= value < 20)
+    elif minimum < 16 * GIB:
+        checks['io_full_avg60'] = dict(value=None, exclusive_maximum=20, unit='percent', passed=False)
     return checks
 
 
-def can_start(sample):
-    return all(check['passed'] for check in startup_checks(sample).values())
+def can_start(sample, host=None):
+    return all(check['passed'] for check in startup_checks(sample, host).values())
 
 
 def wait_for_host(workdir, destination, timeout=10800, interval=600, exclusive=False, *, shared_host_recovery=False, waive_io_pressure=False):
@@ -76,10 +88,12 @@ def wait_for_host(workdir, destination, timeout=10800, interval=600, exclusive=F
         time.sleep(min(interval, timeout - elapsed))
 
 
-def stop_needed(r,previous_low):
+def stop_needed(r,previous_low, *, reduced_startup=False):
+    if reduced_startup and r['mem_available'] < 6 * GIB:
+        return previous_low + 1, True
     guarded = 'io_full_avg60' in r
     pressure = guarded and not r.get('io_pressure_waived') and r['io_full_avg60'] >= 70
-    low = previous_low+1 if r['mem_available'] < (8 if guarded else 6)*GIB or pressure else 0
+    low = previous_low+1 if r['mem_available'] < (8 if guarded and not reduced_startup else 6)*GIB or pressure else 0
     return low,low>=2 or r['disk_free']<20*GIB
 
 def command(config,source,root,unit,macros,repo=None,buildconf=None,verbose=False):
@@ -104,17 +118,23 @@ def execute(argv, source, workdir, out, env=None, *, host=None, workflow='workfl
     lock = host_build.lock_path(workdir, host)
     conservative = recovery_limits(host)
     waived = io_pressure_waived(host)
+    minimum = startup_floor(host)
+    reduced_startup = minimum < 16 * GIB
     out.mkdir(parents=True, exist_ok=False)
     coordination = host_build.BuildCoordination(
         lock, out / host_build.WAIT_FILE, workflow, stage, invocation,
         resource_limit=resource_wait_seconds)
     events=[];start=time.monotonic();unit='afdo-wf-'+uuid.uuid4().hex+'.scope';p=None;peak=0
     result=dict(status='failed',exit_code=None,unit=unit)
+    if reduced_startup:
+        memory_policy = dict(start_minimum_bytes=minimum, stop_below_bytes=6 * GIB, scope_max_bytes=6 * GIB)
+        result['build_memory_policy'] = memory_policy
+        coordination.record['build_memory_policy'] = memory_policy
     error = None
     old={}
     def interrupted(signum,frame):raise StopRequested(signum)
     def sample_host():
-        return resources(workdir, shared_host_recovery=True, waive_io_pressure=waived) if conservative else resources(workdir)
+        return resources(workdir, shared_host_recovery=True, waive_io_pressure=waived) if conservative or reduced_startup else resources(workdir)
     def sample():
         nonlocal peak
         r=sample_host()
@@ -130,11 +150,13 @@ def execute(argv, source, workdir, out, env=None, *, host=None, workflow='workfl
         for sig in (signal.SIGTERM, signal.SIGINT):
             old[sig] = signal.signal(sig, interrupted)
         coordination.acquire()
-        ready = coordination.ready(sample_host, can_start)
+        ready = coordination.ready(sample_host, lambda readings: can_start(readings, host))
         events.append(ready)
         save(out/'resources.json', events)
         result.update(start_resources=ready, wait_seconds=time.monotonic()-start)
         memory_max, memory_high, cpu_quota = ('4G','3G','100%') if conservative else ('6G','5G','200%')
+        if reduced_startup:
+            memory_max, memory_high = '6G', '5G'
         launch=['systemd-run','--user','--scope','--unit='+unit,
                 '-p','MemoryMax='+memory_max,'-p','MemoryHigh='+memory_high,'-p','CPUQuota='+cpu_quota,
                 'nice','-n','19','ionice','-c3',sys.executable,str(Path(__file__).with_name('build_child.py')),
@@ -145,7 +167,7 @@ def execute(argv, source, workdir, out, env=None, *, host=None, workflow='workfl
         with stderr as diagnostics, (out/'build.log').open('w') as log:
             p=subprocess.Popen(launch,cwd=source,env=env,stdout=log,stderr=diagnostics)
             while p.poll() is None:
-                r=sample();low,stop=stop_needed(r,low)
+                r=sample();low,stop=stop_needed(r,low,reduced_startup=reduced_startup)
                 if stop:raise GateError('build resource stop','environment')
                 try:p.wait(timeout=60)
                 except subprocess.TimeoutExpired:pass
