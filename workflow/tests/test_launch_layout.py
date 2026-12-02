@@ -1,5 +1,7 @@
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -13,6 +15,35 @@ from afdo_wf.launch_layout import (
 
 WORKFLOW = Path(__file__).resolve().parents[1]
 RUNTIME = WORKFLOW / 'packages/ffmpeg/build/m6_entry_runtime.c'
+
+
+class CacheProbe(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('cc'), 'host C compiler unavailable')
+    def test_private_file_residency_and_wrapper_exit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            probe = directory / 'm6-cache'
+            fixture = directory / 'private-dso'
+            page_size = os.sysconf('SC_PAGE_SIZE')
+            with fixture.open('wb') as file:
+                file.write(b'\x01' * (page_size * 8))
+                file.flush()
+                os.fsync(file.fileno())
+            subprocess.run(['cc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+                            str(WORKFLOW / 'board/m6_cache_probe.c'), '-o', str(probe)], check=True)
+
+            def resident(mode, *pages):
+                result = subprocess.check_output([str(probe), mode, str(fixture), *pages], text=True)
+                bitmap = re.search(r'^resident_pages=(.*)$', result, re.M)[1]
+                return {int(page) for page in bitmap.split(',') if page}
+
+            self.assertEqual(resident('hot'), set(range(8)))
+            self.assertEqual(resident('cold'), set())
+            self.assertIn(4, resident('touch', '4'))
+            result = subprocess.run([str(probe), 'run', '/bin/sh', '-c', 'exit 17'],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 17)
+            self.assertRegex(result.stderr, r'M6_TIMING pid=[0-9]+ elapsed_ns=[1-9][0-9]* major_faults=[0-9]+ status=17')
 
 
 class LaunchLayout(unittest.TestCase):
