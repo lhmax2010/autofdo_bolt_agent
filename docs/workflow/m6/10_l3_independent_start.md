@@ -10,3 +10,7 @@ PM 于 2026-12-02 在 L3 正式轮次开始前更正了 P 族入场规则。M2b 
 - M2b 的 I/O 诊断仅采集可见进程的磁盘读写字节增量、名称、UID 所属用户、会话以及共享锁持有者，保留读不到的进程造成的归因限制。
 
 [参数封存](08_l2_sensitivity_l3_seal.md)
+
+## 主机全量回归
+
+首轮 325 项有 3 项执行错误。两个 M1 历史夹具在独立 worktree 缺少路径入口，另一个用例归因到启动门禁 API 接受了额外位置参数。仅为独立 worktree 增加指向已封存 M1 夹具的路径，主机配置改为具名参数，默认门槛不变。复查 I/O 门禁通过后，以 3 GiB、CPU 一核作用域重跑，325 项全部通过。 [首轮日志](evidence/l3-resume-regression-20261202/full-regression.log) · [复查读数](evidence/l3-resume-regression-20261202/full-regression-rerun-gate.json) · [全量结果](evidence/l3-resume-regression-20261202/full-regression-rerun.log)
