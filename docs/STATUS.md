@@ -47,6 +47,11 @@
 - 按 12 月 2 日 PM 顺序更正，M6 L2 先取得 RPi4。E/T/S/F 各 10 次，完成七臂链接、两个安装位置和 56 个 Williams 区块，C1–C3 判定只用调整后的 t 区间。BCa 在 A/A 覆盖检查中未通过。
 - 平台原值、计时后正确性与所有拥有路径清理已核对。RPi4 板锁已释放供 M2b 的 S0–S5，L3 等待 M2b 封存的 PGO profile 及 PM 审核。 [L2 报告与证据](workflow/m6/07_l2_u_family.md)。
 
+## Workflow M2b · RPi4 S0–S5（2026-12-02）
+
+- S0–S5 未通过，停点为 M2b host startup resource wait timed out，尚无封存 PGO profdata。
+- [运行报告与证据](workflow/m2b/08_rpi4_s0_s5.md)。
+
 ## Workflow M6 · L1 通过并封存参数，L2 等待 M2b RPi4（2026-12-02）
 
 - 32 个既有 A/A 区块离线标签交换复算。t 排除 0 为 20/10000，单侧 95% 下界 0.1326%，通过并选为主方法；BCa 下界 4.7223%，未通过。旧覆盖结果保留并标为方法无效。
