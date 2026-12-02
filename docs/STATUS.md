@@ -44,6 +44,8 @@
 
 ## Workflow M6 · RPi4 板锁排期（2026-12-01）
 
+- PM 续做裁决执行完成后，L0 构建锁、重链及 QEMU 预估通过。L1 已进入 RPi4 只读前置，初始 `fault_around_bytes=4096` 不满足 §4.3 的计时断言 65536，已停止并释放板锁。 [验收与停点](workflow/m6/04_l0_acceptance_l1_stop.md)
+
 - v0.2.2 已入库。BASE 三库重复重链通过，C_U 配置门禁通过，C_U 对 BASE 的构建锁因三个 DSO 各有一条额外记录失败。按本轮裁决停止 L0，未进入 L1、未申请 RPi4 板锁。 [停点与取证](workflow/m6/03_l0_v022_stop.md)
 
 - M6 v0.2.1 范围获确认，L0 仍在主机上进行。M6 L1 获 PM 审核授权后，在 K3b 板上阶段结束时优先取得 RPi4 板锁。
