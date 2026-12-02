@@ -1,0 +1,132 @@
+{
+  "status": {
+    "phase": "stopped",
+    "reason": "C_U vs BASE has undeclared build lock changes",
+    "time": 1796143085.5063984
+  },
+  "stopped_pst": "2026-12-01T08:38:05.506398-08:00",
+  "build_lock": {
+    "passed": false,
+    "differences": [
+      "commands:avcodec",
+      "commands:avformat",
+      "commands:avutil"
+    ]
+  },
+  "dsos": {
+    "avcodec": {
+      "base_records": 314,
+      "cu_records": 315,
+      "missing": 0,
+      "extra": 1,
+      "BASE_defined_atexit": [],
+      "C_U_defined_atexit": [
+        "22665: 005a4830    24 FUNC    LOCAL  HIDDEN    16 atexit"
+      ]
+    },
+    "avformat": {
+      "base_records": 115,
+      "cu_records": 116,
+      "missing": 0,
+      "extra": 1,
+      "BASE_defined_atexit": [],
+      "C_U_defined_atexit": [
+        "5143: 0013b160    24 FUNC    LOCAL  HIDDEN    16 atexit"
+      ]
+    },
+    "avutil": {
+      "base_records": 100,
+      "cu_records": 101,
+      "missing": 0,
+      "extra": 1,
+      "BASE_defined_atexit": [],
+      "C_U_defined_atexit": [
+        "4170: 000c7540    24 FUNC    LOCAL  HIDDEN    16 atexit"
+      ]
+    }
+  },
+  "shared_extra_record": [
+    "GNU",
+    "C11",
+    "14.2.0",
+    "-mtune=cortex-a8",
+    "-mlittle-endian",
+    "-mfpu=neon",
+    "-mfloat-abi=softfp",
+    "-mtls-dialect=gnu",
+    "-marm",
+    "-march=armv7-a+simd",
+    "-g2",
+    "-gdwarf-4",
+    "-g",
+    "-g",
+    "-O2",
+    "-O2",
+    "-std=gnu11",
+    "-fgnu89-inline",
+    "-fno-inline-functions",
+    "-fmessage-length=0",
+    "-funwind-tables",
+    "-fmerge-all-constants",
+    "-frounding-math",
+    "-fno-stack-protector",
+    "-fno-common",
+    "-fmath-errno",
+    "-fPIC",
+    "-ftls-model=initial-exec",
+    "--param=ssp-buffer-size=4"
+  ],
+  "provenance": {
+    "archive": "roots/C_U/local/BUILD-ROOTS/scratch.armv7l.0/usr/lib/libc_nonshared.a",
+    "archive_sha256": "3ef2722ef9cce3cb674a157f2efe354842842cd066baf73745b3067d9e65dc90",
+    "same_switch_record_members": [
+      "aeabi_lcsts.oS",
+      "aeabi_math.oS",
+      "at_quick_exit.oS",
+      "atexit.oS",
+      "pthread_atfork.oS",
+      "stack_chk_fail_local.oS"
+    ]
+  },
+  "builds": {
+    "BASE": {
+      "exit_code": 0,
+      "wall_seconds": 154.32335783701274,
+      "memory_peak_bytes": 1955786752,
+      "lock_released": true,
+      "disk": {
+        "launch_disk_available_bytes": 222795800576,
+        "end_disk_available_bytes": 221221404672,
+        "build_tree_bytes": 307253248
+      }
+    },
+    "C_U": {
+      "exit_code": 0,
+      "wall_seconds": 174.56953671999509,
+      "memory_peak_bytes": 1916030976,
+      "lock_released": true,
+      "disk": {
+        "launch_disk_available_bytes": 220961796096,
+        "end_disk_available_bytes": 219456200704,
+        "build_tree_bytes": 235741184
+      }
+    }
+  },
+  "files": {
+    "BASE/execution/result.json": "344d66d389e85d67936421e69968481c2e99cdad63b708f081c4884b540b4800",
+    "C_U/execution/result.json": "6fb28e4fc2ddf4e0d9956ec6f4441875b228504a7467ec17025c71662b314302",
+    "BASE/relink/determinism.json": "553a9248917a3d50e53f39b52b4ec82da1f4ff93bec0e0b454b133ba9e7e3904",
+    "C_U/configuration-gate-vs-BASE.json": "5adff9e7fe5afc07ef7fa95e08a1d943e96dd1fba0c0ce8320485ad4c08133b5",
+    "C_U/build-lock-vs-BASE.json": "3e88c8b0c9c14c37fb1a11e61eb3d6acbb2378926f38ee922b64e2a87d410007",
+    "BASE/lock.json": "239ad9633f411946c5ef09b0efbe78faeca4b30f2f5de027e7045920429ec33b",
+    "C_U/lock.json": "383e77d8c9af262754c277345197dbdfb99ac410d520c997f4550b41a482e674"
+  },
+  "archive_root": "temp/m6-launch-layout-20261201/continuation/v02/retry-link-capture/attempt",
+  "not_run": [
+    "C_U_replay",
+    "C_E",
+    "FFmpeg_count_comparison",
+    "L0b_page_estimate",
+    "L1"
+  ]
+}
