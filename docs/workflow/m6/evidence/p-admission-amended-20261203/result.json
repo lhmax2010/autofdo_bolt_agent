@@ -1,0 +1,103 @@
+{
+  "evaluated_at": "2026-12-03T14:33:12.248091+00:00",
+  "amendment_commit": "525b34f2c39056b4f777c5fa51e2b72633373341",
+  "fixed_patch_commit": "765306b6130a0f504cb6ce7d44f54580aac8e0f2",
+  "deadline": "2026-12-05T05:20:32-08:00",
+  "state": "stopped-at-D",
+  "admitted": false,
+  "checks": {
+    "A": {
+      "passed": true,
+      "s5_sha256": "82c3e54afb47a9364a7e0ad38a006eb2197c5236daa3eb18fc59e630c12a5cde",
+      "raw_spec_sha256": "735dfd6889208068ab8f89c35c5576f63583c03e09c796bc9d3b04aef7ef20ef"
+    },
+    "B": {
+      "passed": true,
+      "patch_sha256": "667b2bb9aafd38e76df153e190c95a6af7aea17ed8afc1829651bad8c11ccf7b",
+      "spec_patch_sha256": "310c8647ec6eac8d230fd6151f0fc011d3dbf739222d12adaf502a154c64ff71",
+      "reproduced_spec_sha256": "070058e8e77ec1d9af501aa88b69e7ae0891a3dddd258373e44fa9e4b1149c87",
+      "byte_identical": true
+    },
+    "C": {
+      "passed": true,
+      "spec_hunks": 5,
+      "p_def_direct_release_cflags_added": [],
+      "p_def_cflags_observed": false,
+      "existing_flags": {
+        "-ffunction-sections": {
+          "s5_pgo": true,
+          "archived_m6_base": true
+        },
+        "-fdata-sections": {
+          "s5_pgo": true,
+          "archived_m6_base": true
+        },
+        "-fdebug-info-for-profiling": {
+          "s5_pgo": true,
+          "archived_m6_base": true
+        },
+        "-funique-internal-linkage-names": {
+          "s5_pgo": true,
+          "archived_m6_base": true
+        },
+        "-mthumb": {
+          "s5_pgo": true,
+          "archived_m6_base": true
+        },
+        "-fno-builtin-log10": {
+          "s5_pgo": false,
+          "archived_m6_base": false
+        }
+      },
+      "s5_guard_repairs": {}
+    },
+    "D": {
+      "passed": false,
+      "reason": "No original S5 PGO ET_REL set or full per-object digests and no original applied-function set in the preserved evidence.",
+      "build_started": false,
+      "p_def_profile_warning_count": null,
+      "p_def_consumption_passed": null,
+      "s5_applied_missing_from_p_def": null,
+      "p_def_applied_missing_from_s5": null,
+      "et_rel_compared": null,
+      "et_rel_byte_identical": null,
+      "et_rel_differences_explained_by_C": null,
+      "s5_consumption_passed": true,
+      "s5_consumption_fields": [
+        "changed_text",
+        "coverage",
+        "passed",
+        "staged_sha256",
+        "warning_audit",
+        "warning_counts"
+      ],
+      "s5_unique_logged_compile_targets": 686,
+      "s5_retained_files": 5,
+      "s5_retained_et_rel": 0,
+      "s5_retained_optimization_remark_files": 0,
+      "retention_sha256": "f037e3332db645ca15797cb9c24b1684c9b20c830d63d729b0e316cdb2b08738",
+      "legacy_driver": {
+        "path": "/usr/bin/depanneur",
+        "sha256": "2ed084439b84bf223acadc1cf5b22677d6c81a3cb65942de43422a0525a91878",
+        "lines": {
+          "2048": "push @args, \"sudo /usr/bin/build\";",
+          "3166": "if (my_system(\"sudo /bin/echo -n\") != 0) {"
+        },
+        "invoked": false
+      }
+    }
+  },
+  "timing": {
+    "completed_blocks": 0,
+    "sealed_blocks": 72,
+    "technical_retries": 0,
+    "eta": null,
+    "C5": "not-run",
+    "C6": "not-run",
+    "seal_sha256": "5899235b39ae12f9fab080e6c6da4cbaea45eb7e4d8659ad357aebec0acb1fbc"
+  },
+  "cleanup": {
+    "performed": false,
+    "deleted_bytes": 0
+  }
+}
