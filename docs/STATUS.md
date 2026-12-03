@@ -42,6 +42,11 @@
 
 推送仍失败时：原样记录报错后停下，不索要令牌，不修改任何认证配置。
 
+## 2026-12-02 · M6 L3 A 族与 P1 调用图诊断
+
+- A 族完成 64 区块，C4 稳态调整后上界 +1.073%，未建立 1% 非劣。板上清理通过。 [A 族报告](workflow/m6/12_l3_a_family.md)
+- P1 单编译单元诊断确认 ARM32 调用图元数据中的 intrinsic 名称触发链接失败。停在诊断，保留最小复现。 [P1 报告](workflow/m6/13_p1_arm_callgraph_diagnosis.md)
+
 ## 2026-12-02 · M2b RPi4 I/O 恢复重试
 
 - 停在 board space gate failed。 [报告](workflow/m2b/10_rpi4_io_retry.md)

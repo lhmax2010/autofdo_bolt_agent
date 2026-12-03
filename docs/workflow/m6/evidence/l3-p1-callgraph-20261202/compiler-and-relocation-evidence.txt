@@ -1,0 +1,33 @@
+llvm-nm-avutil.txt
+896: /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-launch-layout-20261201/continuation/v02/l3-resume-20261202/build-p1/roots/P1_DEF/local/BUILD-ROOTS/scratch.armv7l.0/home/abuild/rpmbuild/BUILD/ffmpeg-8.0.1/libavutil/timestamp.o:          U llvm.log10.f64
+
+timestamp.objdump.txt
+6: 00000000 <av_ts_make_time_string2>:
+37: 			00000056:  R_ARM_THM_CALL	log10
+
+timestamp.relocations.txt
+122: Relocation section '.rel.llvm.call-graph-profile' at offset 0x17c0 contains 6 entries:
+127: 00000008  00001900 R_ARM_NONE             00000000   llvm.log10.f64
+
+timestamp-before-llvm-passes.ll
+63:   %32 = call nsz double @llvm.log10.f64(double %31), !dbg !86
+
+timestamp-opt.ll
+67:   %34 = tail call nsz double @llvm.log10.f64(double %33), !dbg !138
+227: !58 = !{i32 5, !"CG Profile", !59}
+230: !61 = !{ptr @av_ts_make_time_string2, ptr @llvm.log10.f64, i64 1830}
+
+arm-after-pass.stderr
+1: ; *** IR Dump After CGProfilePass on [module] ***
+
+timestamp.s
+432: 	.cg_profile av_ts_make_time_string2, llvm.log10.f64, 1830
+
+replay-relocations.stdout
+127: 00000008  00001900 R_ARM_NONE             00000000   llvm.log10.f64
+
+icp-disabled-relocations.stdout
+127: 00000008  00001900 R_ARM_NONE             00000000   llvm.log10.f64
+
+nolib-relocations.stdout
+5: 00000056  0000140a R_ARM_THM_CALL         00000000   log10
