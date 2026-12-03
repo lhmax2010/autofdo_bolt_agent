@@ -1,0 +1,37 @@
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/live.py", line 361, in launch
+    t.shell('bash '+q(control+'/launch.sh')+' > '+q(control+'/stdout')+' 2> '+q(control+'/stderr')+' < /dev/null; _load_rc=$?; test -f '+q(control+'/exit'),timeout=timeout+120)
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/transport.py", line 94, in shell
+    self.transport_ok(int(matches[-1][1])==0,"remote command failed: "+body+err)
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/transport.py", line 40, in transport_ok
+    require(ok,message,'environment')
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/common.py", line 28, in require
+    raise GateError(message, reason, code)
+afdo_wf.common.GateError: remote command failed: 
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/step-storage-20261202/resume-queued-manifest.py", line 63, in <module>
+    runpy.run_path(str(script), run_name="__main__")
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/step-storage-20261202/board-stages.py", line 204, in <module>
+    stages=scheduler.execute(['preflight'] if preflight_only else list(scheduled),scheduled,work/'stages',work/'receipts',inputs,progress,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/scheduler.py", line 53, in execute
+    detail=handlers[stage](out,store)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/step-storage-20261202/board-stages.py", line 142, in with_lease
+    return operation(out,store,*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/pgo_live.py", line 170, in pgo_collect
+    return self.collect_pgo_training(out, deployment, staged)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/pgo_live.py", line 185, in collect_pgo_training
+    self.launch(name, argv, out, env, timeout=1200)
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/live.py", line 365, in launch
+    except GateError as e:raise TechnicalFailure('foreground transport interrupted or missing exit: '+str(e)) from e
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+afdo_wf.common.TechnicalFailure: foreground transport interrupted or missing exit: remote command failed: 
