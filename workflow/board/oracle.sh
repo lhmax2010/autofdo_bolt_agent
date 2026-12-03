@@ -3,7 +3,7 @@
 set -euo pipefail
 here=${0%/*}; . "$here/common.sh"
 out=$1; variant=$2; input=$3
-safe_path "$out"; safe_path "$input"
+safe_path "$out"; safe_input "$input"
 test ! -e "$out"; mkdir -p "$out"
 export HOME="$out" TMPDIR="$out" XDG_CACHE_HOME="$out/cache" GST_REGISTRY_1_0="$out/registry.bin" LC_ALL=C
 if test "$variant" = PLAT; then unset LD_LIBRARY_PATH; else
