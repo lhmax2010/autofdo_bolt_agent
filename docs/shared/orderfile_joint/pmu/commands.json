@@ -1,0 +1,83 @@
+[
+  {
+    "id": "before",
+    "command": "id -u; uname -m; uname -r; cat /proc/sys/kernel/random/boot_id; cat /proc/sys/kernel/perf_event_paranoid",
+    "started": "2026-12-03T14:11:10.611282+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 0,
+    "stdout": "5001\narmv7l\n6.12.80-arm-rpi4-v7l\nc7de1b8b-e456-4140-8b80-9ad9b72103cf\n2\n",
+    "stderr": ""
+  },
+  {
+    "id": "kernel-notes",
+    "command": "od -An -tx1 -v /sys/kernel/notes",
+    "started": "2026-12-03T14:11:10.796726+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 0,
+    "stdout": " 06 00 00 00 01 00 00 00 00 01 00 00 4c 69 6e 75\n 78 00 00 00 00 00 00 00 06 00 00 00 04 00 00 00\n 01 01 00 00 4c 69 6e 75 78 00 00 00 00 00 00 00\n 04 00 00 00 14 00 00 00 03 00 00 00 47 4e 55 00\n 39 57 33 b9 c9 17 cb 98 30 9b 39 cc 3e c3 79 c0\n 3a c3 6b 3f\n",
+    "stderr": ""
+  },
+  {
+    "id": "kernel-config",
+    "command": "if test -r /proc/config.gz; then zcat /proc/config.gz | grep -E '^((# )?CONFIG_(HW_PERF_EVENTS|ARM_PMU|ARM_PMUV3)(=| is not set))'; else printf '%s\\n' '/proc/config.gz unavailable'; exit 2; fi",
+    "started": "2026-12-03T14:11:10.924765+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 2,
+    "stdout": "/proc/config.gz unavailable\n",
+    "stderr": ""
+  },
+  {
+    "id": "event-sources",
+    "command": "for p in /sys/bus/event_source/devices/*; do test -e \"$p\" || continue; printf '%s ' \"${p##*/}\"; if test -r \"$p/type\"; then cat \"$p/type\"; else printf '\\n'; fi; done",
+    "started": "2026-12-03T14:11:11.049129+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 0,
+    "stdout": "armv8_cortex_a72 10\nbreakpoint 5\nkprobe 8\nsoftware 1\ntracepoint 2\nuprobe 9\n",
+    "stderr": ""
+  },
+  {
+    "id": "registration-log",
+    "command": "dmesg 2>&1 | grep -Ei 'PMU|PMUv3|perf[c _.-]|performance monitoring|dmesg'; test ${PIPESTATUS[0]} -eq 0",
+    "started": "2026-12-03T14:11:11.203581+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 0,
+    "stdout": "[    1.240408] hw perfevents: enabled with armv8_cortex_a72 PMU driver, 7 (8000003f) counters available\n[49491.977398] perf: interrupt took too long (2511 > 2500), lowering kernel.perf_event_max_sample_rate to 79600\n[49492.304122] perf: interrupt took too long (3148 > 3138), lowering kernel.perf_event_max_sample_rate to 63500\n[49513.599863] perf: interrupt took too long (3955 > 3935), lowering kernel.perf_event_max_sample_rate to 50500\n[49555.435760] perf: interrupt took too long (4979 > 4943), lowering kernel.perf_event_max_sample_rate to 40100\n[49555.513890] perf: interrupt took too long (6291 > 6223), lowering kernel.perf_event_max_sample_rate to 31700\n",
+    "stderr": ""
+  },
+  {
+    "id": "runtime-tool",
+    "command": "env LD_LIBRARY_PATH=/opt/afdo_agent/lib /opt/afdo_agent/tools/perf --version; command -v sudo; command -v su; command -v runuser; command -v setpriv; command -v strace; true",
+    "started": "2026-12-03T14:11:11.349115+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 0,
+    "stdout": "env: /opt/afdo_agent/tools/perf: Permission denied\n/usr/bin/su\n",
+    "stderr": ""
+  },
+  {
+    "id": "perf-uid-5001",
+    "command": "test \"$(id -u)\" = 5001 && id -u && env LC_ALL=C LD_LIBRARY_PATH=/opt/afdo_agent/lib /opt/afdo_agent/tools/perf stat -v -e cycles,instructions -- /bin/true",
+    "started": "2026-12-03T14:11:11.476844+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 126,
+    "stdout": "5001\nenv: /opt/afdo_agent/tools/perf: Permission denied\n",
+    "stderr": ""
+  },
+  {
+    "id": "perf-root-su",
+    "command": "su -s /bin/bash root -c 'test \"$(id -u)\" = 0 && id -u && env LC_ALL=C LD_LIBRARY_PATH=/opt/afdo_agent/lib /opt/afdo_agent/tools/perf stat -v -e cycles,instructions -- /bin/true; perf_rc=$?; if test \"$(id -u)\" = 0; then dmesg 2>&1 | grep -Ei \"PMU|PMUv3|perf[c _.-]|performance monitoring|dmesg\"; fi; exit \"$perf_rc\"' </dev/null",
+    "started": "2026-12-03T14:11:11.615059+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 1,
+    "stdout": "su: must be run from a terminal\n",
+    "stderr": ""
+  },
+  {
+    "id": "after",
+    "command": "id -u; uname -m; uname -r; cat /proc/sys/kernel/random/boot_id; cat /proc/sys/kernel/perf_event_paranoid",
+    "started": "2026-12-03T14:11:11.746299+00:00",
+    "sdb_exit": 0,
+    "remote_exit": 0,
+    "stdout": "5001\narmv7l\n6.12.80-arm-rpi4-v7l\nc7de1b8b-e456-4140-8b80-9ad9b72103cf\n2\n",
+    "stderr": ""
+  }
+]

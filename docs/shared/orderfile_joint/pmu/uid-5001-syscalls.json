@@ -1,0 +1,121 @@
+{
+  "locked": "2026-12-03T14:27:16.783793+00:00",
+  "root_used": false,
+  "probe_sha256": "33a176eb51d25e7a87c0095c314ef6940f6f00a76a1ce498092d4c0e2d499fb2",
+  "commands": [
+    {
+      "id": "before",
+      "command": "id -u; uname -m; uname -r; cat /proc/sys/kernel/random/boot_id /proc/sys/kernel/perf_event_paranoid; od -An -tx1 -v /sys/kernel/notes",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "5001\narmv7l\n6.12.80-arm-rpi4-v7l\nc7de1b8b-e456-4140-8b80-9ad9b72103cf\n2\n 06 00 00 00 01 00 00 00 00 01 00 00 4c 69 6e 75\n 78 00 00 00 00 00 00 00 06 00 00 00 04 00 00 00\n 01 01 00 00 4c 69 6e 75 78 00 00 00 00 00 00 00\n 04 00 00 00 14 00 00 00 03 00 00 00 47 4e 55 00\n 39 57 33 b9 c9 17 cb 98 30 9b 39 cc 3e c3 79 c0\n 3a c3 6b 3f",
+      "stderr": ""
+    },
+    {
+      "id": "board-activity",
+      "command": "ps -eo uid,pid,comm | awk 'NR==1 || $3 ~ /^(ffmpeg|gst-launch.*|perf|pgo-train.*|pgo_train.*|m6-controller.*)$/ {print; if (NR>1) busy=1} END {exit busy+0}'",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "  UID   PID COMMAND",
+      "stderr": ""
+    },
+    {
+      "id": "devices",
+      "command": "ls -1 /sys/bus/event_source/devices/",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "armv8_cortex_a72\nbreakpoint\nkprobe\nsoftware\ntracepoint\nuprobe",
+      "stderr": ""
+    },
+    {
+      "id": "config",
+      "command": "if test -r /proc/config.gz; then zcat /proc/config.gz | grep -E 'CONFIG_(PERF_EVENTS|HW_PERF_EVENTS|ARM_PMU|ARM_PMUV3)'; else stat /proc/config.gz; fi",
+      "sdb_exit": 0,
+      "remote_exit": 1,
+      "stdout": "stat: cannot stat `/proc/config.gz': No such file or directory",
+      "stderr": ""
+    },
+    {
+      "id": "device-tree",
+      "command": "find -L /proc/device-tree -type f -name compatible -exec sh -c 'for p in \"$@\"; do v=$(tr \"\\000\" \"\\n\" < \"$p\") || continue; case \"$v\" in *pmu*) printf \"%s\\n%s\\n\" \"$p\" \"$v\";; esac; done' sh {} +; if test -e /proc/device-tree/pmu/status; then tr '\\000' '\\n' </proc/device-tree/pmu/status; else printf '%s\\n' 'pmu/status absent'; fi",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "/proc/device-tree/pmu/compatible\narm,cortex-a72-pmu\npmu/status absent",
+      "stderr": ""
+    },
+    {
+      "id": "mount-policy",
+      "command": "for path in /tmp /dev/shm /opt/afdo_agent/work; do findmnt -T \"$path\" -o TARGET,FSTYPE,OPTIONS; done",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "TARGET FSTYPE OPTIONS\n/tmp   tmpfs  rw,nosuid,nodev,noexec\nTARGET   FSTYPE OPTIONS\n/dev/shm tmpfs  rw,nosuid,nodev,noexec\nTARGET FSTYPE OPTIONS\n/opt   ext4   rw,relatime",
+      "stderr": ""
+    },
+    {
+      "id": "create-private-diagnostic-dir",
+      "command": "test \"$(id -u)\" = 5001 && mktemp -d /opt/afdo_agent/work/orderfile-pmu.XXXXXXXX",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "/opt/afdo_agent/work/orderfile-pmu.kQY25759",
+      "stderr": ""
+    },
+    {
+      "id": "stage-probe-chunk-1",
+      "command": "printf %s '<base64 characters 0:640>' | base64 -d >> /opt/afdo_agent/work/orderfile-pmu.kQY25759/probe",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "id": "stage-probe-chunk-2",
+      "command": "printf %s '<base64 characters 640:1280>' | base64 -d >> /opt/afdo_agent/work/orderfile-pmu.kQY25759/probe",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "id": "stage-probe-chunk-3",
+      "command": "printf %s '<base64 characters 1280:1920>' | base64 -d >> /opt/afdo_agent/work/orderfile-pmu.kQY25759/probe",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "id": "stage-probe-chunk-4",
+      "command": "printf %s '<base64 characters 1920:2432>' | base64 -d >> /opt/afdo_agent/work/orderfile-pmu.kQY25759/probe",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "id": "perf-event-open",
+      "command": "test \"$(id -u)\" = 5001 && printf \"%s  %s\\n\" 33a176eb51d25e7a87c0095c314ef6940f6f00a76a1ce498092d4c0e2d499fb2 /opt/afdo_agent/work/orderfile-pmu.kQY25759/probe | sha256sum -c && chmod 700 /opt/afdo_agent/work/orderfile-pmu.kQY25759/probe && /opt/afdo_agent/work/orderfile-pmu.kQY25759/probe",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "/opt/afdo_agent/work/orderfile-pmu.kQY25759/probe: OK\ncycles default errno=13\ntask-clock default errno=13\ncycles user errno=0\ntask-clock user errno=0",
+      "stderr": ""
+    },
+    {
+      "id": "cleanup-diagnostic-dir",
+      "command": "rm -f -- /opt/afdo_agent/work/orderfile-pmu.kQY25759/probe && rmdir -- /opt/afdo_agent/work/orderfile-pmu.kQY25759 && test ! -e /opt/afdo_agent/work/orderfile-pmu.kQY25759",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "id": "after",
+      "command": "id -u; uname -m; uname -r; cat /proc/sys/kernel/random/boot_id /proc/sys/kernel/perf_event_paranoid; od -An -tx1 -v /sys/kernel/notes",
+      "sdb_exit": 0,
+      "remote_exit": 0,
+      "stdout": "5001\narmv7l\n6.12.80-arm-rpi4-v7l\nc7de1b8b-e456-4140-8b80-9ad9b72103cf\n2\n 06 00 00 00 01 00 00 00 00 01 00 00 4c 69 6e 75\n 78 00 00 00 00 00 00 00 06 00 00 00 04 00 00 00\n 01 01 00 00 4c 69 6e 75 78 00 00 00 00 00 00 00\n 04 00 00 00 14 00 00 00 03 00 00 00 47 4e 55 00\n 39 57 33 b9 c9 17 cb 98 30 9b 39 cc 3e c3 79 c0\n 3a c3 6b 3f",
+      "stderr": ""
+    }
+  ],
+  "uid_and_platform_readback_equal": true,
+  "released": "2026-12-03T14:27:19.748309+00:00"
+}
