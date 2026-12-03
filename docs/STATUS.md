@@ -42,6 +42,10 @@
 
 推送仍失败时：原样记录报错后停下，不索要令牌，不修改任何认证配置。
 
+## 2026-12-02 · M2b RPi4 I/O 恢复重试
+
+- 停在 board space gate failed。 [报告](workflow/m2b/10_rpi4_io_retry.md)
+
 ## 2026-12-02 · M6 L3 P1 链接停点
 
 - P1-DEF 的 GBS 退出码 1，LLD 报 libavutil.so 中 llvm.log10.f64 未定义引用。A 独立继续。 [报告](workflow/m6/11_l3_p1_link_stop.md)

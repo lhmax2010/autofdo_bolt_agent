@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/io-retry-20261202/board-stages.py", line 193, in <module>
+    stages=scheduler.execute(['preflight'] if preflight_only else list(scheduled),scheduled,work/'stages',work/'receipts',inputs,progress,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/scheduler.py", line 53, in execute
+    detail=handlers[stage](out,store)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/io-retry-20261202/board-stages.py", line 132, in with_lease
+    return operation(out,store,*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/pgo_live.py", line 134, in pgo_deploy
+    result = self.deploy(out, store)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/live.py", line 643, in deploy
+    plat=self.oracle('PLAT-'+x['id'],x,None,out)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/live.py", line 616, in oracle
+    self.launch(name, argv, out, env)
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/live.py", line 334, in launch
+    require(free>=2*64*1024**2+200*1024**2,'board space gate failed')
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m2b-rpi4-execution/resume-20261202/wt/workflow/afdo_wf/common.py", line 28, in require
+    raise GateError(message, reason, code)
+afdo_wf.common.GateError: board space gate failed
