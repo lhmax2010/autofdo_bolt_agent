@@ -15,7 +15,7 @@ import tarfile
 import time
 from .build_retention import workflow_retention
 from . import build,buildlock,config,profgen,consumption,stats,board,scheduler,platforms
-from . import pgo, pgo_frozen, pgo_resume, pgo_warnings
+from . import pgo, pgo_frozen, pgo_resume, pgo_warnings, profile_guard, step_storage
 from .pgo_live import InstrumentedPGO
 from .common import TechnicalFailure,StopRequested,require,save,sha256,json_load,GateError
 from .receipts import Cleanup,DAG
@@ -209,6 +209,8 @@ class Experiment(InstrumentedPGO):
         deps=['bash','cat','tr','uname','sed','mkdir','sha256sum','chmod','ldd','setsid','sleep','kill','date','awk','readlink','taskset','sort','grep','stat','mv','find','tar','wc','mkfifo','cut','head','tail','tee','rm','ps','gst-launch-1.0','rpm','df']
         if self.method == 'pgo':
             deps.append('gst-inspect-1.0')
+        if self.job.get('pgo_step_storage'):
+            deps.append('du')
         if self.platform.prepare_only:
             deps.append('rmdir')
             cpuinfo = t.shell("grep -E '^(processor|CPU part|CPU implementer|CPU architecture)' /proc/cpuinfo", True)
@@ -330,8 +332,15 @@ class Experiment(InstrumentedPGO):
 
     def launch(self,name,argv,out,env=None,timeout=600):
         """One foreground SDB shell owns the complete round, including cleanup."""
-        free=int(self.transport.shell("df -Pk /opt/afdo_agent | tail -1 | awk '{print $4}'",True).strip())*1024
-        require(free>=2*64*1024**2+200*1024**2,'board space gate failed')
+        if budgets := self.job.get('pgo_step_storage'):
+            kind = 'training' if name.startswith('pgo-train-') and not name.endswith('-correctness') else 'oracle'
+            size = budgets[kind]
+            require(type(size) is int and size > 0, 'invalid measured board output budget: '+kind)
+            step_storage.capacity(self.transport, self.b, {'reference_transfer_footprint': size},
+                                  Path(out)/(name+'-space.json'))
+        else:
+            free=int(self.transport.shell("df -Pk /opt/afdo_agent | tail -1 | awk '{print $4}'",True).strip())*1024
+            require(free>=2*64*1024**2+200*1024**2,'board space gate failed')
         t=self.transport;control=self.remote+'/control-'+name;board_path(control,True)
         for remote,local,receipt in [(control,Path(out)/(name+'-control'),Path(out)/(name+'-control-pull.json')),
                                      (self.remote+'/'+name,Path(out)/name,Path(out)/(name+'.pull.json'))]:
@@ -358,6 +367,13 @@ class Experiment(InstrumentedPGO):
         result=t.shell('cat '+q(control+'/exit'),True).strip()
         require(result.isdigit(),'remote task missing exit code')
         self.cleanup.data['cleanup_pending'].remove(action);save(self.cleanup.path,self.cleanup.data)
+        if budgets and int(result)==0:
+            footprints=t.shell('du -sk '+q(control)+' '+q(self.remote+'/'+name), True)
+            blocks=[int(line.split()[0]) for line in footprints.splitlines()]
+            require(len(blocks)==2, 'board output footprint is missing')
+            actual=sum(blocks)*1024
+            step_storage.capacity(t, self.b, dict(archive_copy=actual),
+                                  Path(out)/(name+'-transfer-space.json'), actual=actual)
         t.pull(control,Path(out)/(name+'-control'),Path(out)/(name+'-control-pull.json'))
         if int(result)!=0:raise TechnicalFailure('board task failed '+name+' exit '+result)
 
@@ -460,8 +476,13 @@ class Experiment(InstrumentedPGO):
         env=os.environ.copy();env.update(j['build_environment'])
         argv=build.command(j['config'],j['source'],root,unit,macros,j['repo'],j['buildconf'])
         stage = stage or ('build' if variant == 'BASE' else 'rebuild')
-        r = build.execute(argv, j['source'], self.w, out/'execution', env, host=j.get('host'),
-                          workflow=j['experiment'], stage=stage, invocation=variant)
+        guard = contextlib.nullcontext()
+        if profile or macros.get('with_pgogen') == '1':
+            policy = 'repair' if variant == 'PGO' and unit['arch'] == 'armv7l' else 'check'
+            guard = profile_guard.staged(j['source'], self.code/'packages/ffmpeg/build/profile-link-guard.sh', policy)
+        with guard as guarded:
+            r = build.execute(argv, j['source'], self.w, out/'execution', env, host=j.get('host'),
+                              workflow=j['experiment'], stage=stage, invocation=variant)
         require(r['status']=='success','GBS failure: '+str(out/'execution/result.json'),r.get('reason','environment'))
         rpms=sorted(root.glob('local/repos/*/*/RPMS/*.rpm'))
         require(rpms,'no built RPMs')
@@ -492,6 +513,9 @@ class Experiment(InstrumentedPGO):
             frozen_repo_id=j['repo_id'],resolved_buildconf_sha=sha256(j['buildconf']),
             gbs_version=(version_dir/'build.log').read_text().strip(),packages=packages,
             capture_method=self.package['command_capture']['method'],commands=commands,settings=settings,macros=macros,gbs_config_sha=sha256(j['config']))
+        if guarded:
+            trace = (out/'execution/build.log').read_text(errors='replace')
+            lock['profile_link_guard'] = profile_guard.receipt(src, trace, guarded)
         save(out/'build-lock.json',lock)
         text={}
         for t,a in artifacts.items():
@@ -577,17 +601,36 @@ class Experiment(InstrumentedPGO):
         archive=Path(out)/(variant+'.tar')
         with tarfile.open(archive,'w') as tar:
             for p in sorted((root/self.platform.runtime_lib).glob('*.so*')):tar.add(p,arcname=str(p.relative_to(root)),recursive=False)
-        self.push_owned(archive,self.remote+'/'+variant+'.tar')
         members={}
         for p in sorted((root/self.platform.runtime_lib).glob('*.so*')):
             members[str(p.relative_to(root))]=(dict(kind='link',target=os.readlink(p)) if p.is_symlink() else dict(kind='file',source=str(p.resolve()),sha256=sha256(p)))
+        if self.job.get('pgo_step_storage'):
+            components = dict(tar=step_storage.allocated(archive.stat().st_size),
+                libraries=sum(step_storage.allocated(Path(item['source']).stat().st_size)
+                              for item in members.values() if item['kind']=='file'),
+                directory_and_links=4096*(1+len(members)))
+            step_storage.capacity(self.transport, self.b, components, Path(out)/(variant+'-deployment-space.json'))
+        self.push_owned(archive,self.remote+'/'+variant+'.tar')
         self.host_artifact(remote,members,True)
         self.transport.shell('test ! -e '+q(remote)+' && mkdir -p '+q(remote)+' && tar -xf '+q(self.remote+'/'+variant+'.tar')+' -C '+q(remote))
+        if self.job.get('pgo_step_storage'):
+            self.release_host_artifact(self.remote+'/'+variant+'.tar')
         for item in manifest.values():
             require(self.transport.shell('sha256sum '+q(item['board_path']),True).split()[0]==item['sha256'],'deployed library SHA mismatch')
         mf=Path(out)/(variant+'-manifest.json');save(mf,manifest)
         self.push_owned(mf,self.scripts+'/'+variant+'-manifest.json')
         return dict(remote=remote,manifest=manifest)
+    def release_host_artifact(self, remote):
+        pending = self.cleanup.data['cleanup_pending']
+        action, = [item for item in pending if item.get('remote')==remote and item['kind']=='host_artifact']
+        self.transport.undo(action)
+        pending.remove(action)
+        save(self.cleanup.path, self.cleanup.data)
+        registry = self.d/'host-artifacts.json'
+        records = json_load(registry)
+        records.pop(remote, None)
+        save(registry, records)
+
     def verify_maps(self,local,deployment,input_path=None):
         manifest=deployment['manifest']
         if (local/'maps').exists():
@@ -609,6 +652,8 @@ class Experiment(InstrumentedPGO):
                        WF_OBSERVER_CPU=str(self.platform.observer_cpu))
         if deployment is not None and deployment.get('variant') == 'PGOGEN':
             env = {**(env or {}), 'LLVM_PROFILE_FILE': remote+'/setup/%m-%p.profraw'}
+        if x['path'].startswith('/tmp/afdo_probe/'):
+            env = {**(env or {}), 'WF_MEDIA_DIR': str(Path(x['path']).parent)}
         return argv, env
 
     def oracle(self,name,x,deployment,out):

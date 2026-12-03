@@ -3,7 +3,7 @@ from collections import defaultdict
 from pathlib import Path
 import re
 
-from . import buildlock, pgo_frozen
+from . import buildlock, profile_guard, pgo_frozen
 from .common import require, save, sha256
 
 VARIANTS = ('BASE', 'AFDO', 'PGOGEN', 'PGO')
@@ -111,6 +111,8 @@ def compare(control, candidate, variant):
         option = '-fprofile-use=' + str(profile_use_path(settings))
     for target, rows in candidate['commands'].items():
         require(any(option in row for row in rows), 'missing PGO compiler option: ' + target)
+    if variant == 'PGO':
+        candidate = profile_guard.declared_command_rows(candidate)
     return buildlock.compare(control, candidate, exact=(option,), value_options=(),
                              candidate_macros=tuple(PGO_MACROS[variant]))
 

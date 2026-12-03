@@ -19,6 +19,13 @@ def board_path(path,work=False):
     require(path.startswith(prefix) and ".." not in Path(path).parts,"unsafe board path")
     return q(path)
 
+
+def media_path(path):
+    require(re.fullmatch(r'/tmp/afdo_probe/workflow-[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+', path)
+            and '..' not in Path(path).parts and Path(path).name != '.',
+            'unsafe tmpfs media path')
+    return q(path)
+
 class SDB:
     def __init__(self,serial,logs,runner=subprocess.run):
         self.serial=serial;self.logs=Path(logs);self.logs.mkdir(parents=True,exist_ok=True)
@@ -116,6 +123,14 @@ class SDB:
         rc,out,err=self.invoke(["push",str(local),remote])
         self.transport_ok(rc==0,"push failed: "+out+err)
         require(self.file_sha256(remote)==sha256(local),"deployment SHA mismatch","identity",3)
+    def push_media(self, local, remote):
+        path = media_path(remote)
+        self.shell('test ! -e '+path+' && test ! -L '+path, True)
+        rc,out,err = self.invoke(['push',str(local),remote])
+        self.transport_ok(rc == 0, 'tmpfs media push failed: '+out+err)
+        observed = self.shell('sha256sum '+path, True).split()
+        require(observed and observed[0] == sha256(local), 'tmpfs media SHA mismatch', 'identity', 3)
+
     def file_sha256(self,path):
         board_path(path)
         raw=self.shell('sha256sum '+q(path),True)
@@ -128,7 +143,7 @@ class SDB:
         actual=self.identity()
         require(actual==journal.identity,'restore identity mismatch','identity',3)
         initial_root=self.root_state()
-        needs_root=any(a['kind'] in ['host_artifact','run','process','governor','empty_directory'] for a in journal.data['cleanup_pending'])
+        needs_root=any(a['kind'] in ['host_artifact','run','process','governor','empty_directory','tmpfs_media'] for a in journal.data['cleanup_pending'])
         record=journal.path.parent/'cleanup-sessions'/(str(time.time_ns())+'.json')
         data=dict(initial_root=initial_root,needs_root=needs_root,status='started')
         save(record,data)
@@ -177,6 +192,16 @@ class SDB:
         if kind=='root':self.root(action['previous'])
         elif kind=='governor':self.governor(action['policy'],action['previous'])
         elif kind=='host_artifact':self.remove_host_artifact(action)
+        elif kind=='tmpfs_media':
+            path = media_path(action['remote'])
+            directory = action['directory']
+            require(str(Path(action['remote']).parent) == directory, 'invalid tmpfs cleanup directory')
+            p = q(directory)
+            safe = ('test "$(stat -f -c %T /tmp)" = tmpfs && test ! -L /tmp/afdo_probe && test ! -L '+p)
+            self.shell(safe+' && if test -d '+p+'; then '
+                       +'if test -e '+path+' || test -L '+path+'; then test -f '+path+' && test ! -L '+path
+                       +' && test "$(sha256sum '+path+' | cut -d " " -f 1)" = '+q(action['sha256'])
+                       +' && rm -- '+path+' || exit 1; fi; rmdir -- '+p+'; fi')
         elif kind=='empty_directory':
             remote = action['remote']
             path = q(remote) if remote == '/opt/afdo_agent' else board_path(remote)

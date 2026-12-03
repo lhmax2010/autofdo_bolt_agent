@@ -5,7 +5,7 @@ import time
 import re
 import shlex
 
-from . import board, buildlock, pgo, pgo_frozen, pgo_warnings, report
+from . import board, buildlock, pgo, pgo_frozen, pgo_warnings, report, step_storage
 from .common import GateError, json_load, require, save, sha256
 
 q = shlex.quote
@@ -131,6 +131,20 @@ class InstrumentedPGO:
         return compared
 
     def pgo_deploy(self, out, store):
+        if self.job.get('pgo_step_storage'):
+            build = self.details(store, 'build')
+            oracles = {item['id']: self.staged_oracle('PLAT-'+item['id'], item, None, out)
+                       for item in self.inputs}
+            deployments = {}
+            for name, variant in (('BASE', build), ('PGOGEN', build['generation'])):
+                deployment = self.deploy_variant(variant, out)
+                deployment['variant'] = name
+                for item in self.inputs:
+                    actual = self.staged_oracle(name+'-'+item['id'], item, deployment, out)
+                    board.oracle_check(oracles[item['id']], actual)
+                self.release_host_artifact(deployment['remote'])
+                deployments[name] = deployment
+            return dict(oracles=oracles, deployment=deployments['BASE'], generation=deployments['PGOGEN'])
         result = self.deploy(out, store)
         build = self.details(store, 'build')
         deployment = self.deploy_variant(build['generation'], out)
@@ -143,9 +157,20 @@ class InstrumentedPGO:
         result['generation'] = deployment
         return result
 
+    def staged_oracle(self, name, item, deployment, out):
+        with step_storage.media(self, item, Path(out)/name) as staged:
+            return self.oracle(name, staged, deployment, out)
+
     def pgo_collect(self, out, store):
-        deployment = self.details(store, 'deploy')['generation']
         item = next(item for item in self.inputs if item['role'] == 'train')
+        if self.job.get('pgo_step_storage'):
+            deployment = self.deploy_variant(self.details(store, 'build')['generation'], out)
+            deployment['variant'] = 'PGOGEN'
+            with step_storage.media(self, item, Path(out)/'training-media') as staged:
+                return self.collect_pgo_training(out, deployment, staged)
+        return self.collect_pgo_training(out, self.details(store, 'deploy')['generation'], item)
+
+    def collect_pgo_training(self, out, deployment, item):
         runs = []
         for index in range(1, self.package['collect']['runs']+1):
             name = 'pgo-train-' + str(index)
@@ -155,6 +180,8 @@ class InstrumentedPGO:
             argv = ['bash', self.scripts+'/pgo_train.sh', remote, str(self.platform.cpu), '600',
                     'bash', self.scripts+'/timed.sh', 'train', deployment['remote'], item['path'], remote+'/result']
             env = self.workload_environment(deployment, self.scripts+'/PGOGEN-manifest.json')
+            if item['path'].startswith('/tmp/afdo_probe/'):
+                env['WF_MEDIA_DIR'] = str(Path(item['path']).parent)
             self.launch(name, argv, out, env, timeout=1200)
             local = self.pull_run(remote, Path(out)/name)
             exit_code = int((local/'collect.exit').read_text())
@@ -244,6 +271,18 @@ class InstrumentedPGO:
         control = audit['control']
         variants = audit['variants']
         deployed = self.details(store,'deploy')
+        if self.job.get('pgo_step_storage'):
+            deployments = {}
+            for label, variant in (('BASE', self.details(store,'build') if control == 'BASE' else variants['BASE-r']),
+                                   ('AFDO', variants['AFDO']), ('PGO', variants['PGO'])):
+                deployed_variant = self.deploy_variant(variant, out)
+                deployed_variant['variant'] = control if label == 'BASE' else label
+                for item in self.inputs:
+                    actual = self.staged_oracle('pgo-audit-'+label+'-'+item['id'], item, deployed_variant, out)
+                    board.oracle_check(deployed['oracles'][item['id']], actual)
+                self.release_host_artifact(deployed_variant['remote'])
+                deployments[label] = deployed_variant
+            return {**audit, 'deployments': deployments}
         deployments = {
             'BASE': deployed['deployment'] if control == 'BASE' else self.deploy_variant(variants['BASE-r'],out),
             'AFDO': self.deploy_variant(variants['AFDO'],out),

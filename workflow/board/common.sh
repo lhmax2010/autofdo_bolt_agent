@@ -6,6 +6,15 @@ safe_path() {
     case "$1" in /opt/afdo_agent/*) ;; *) echo 'unsafe output path' >&2; return 2;; esac
     case "$1" in *'/../'*|*'/..'|*'/./'*) return 2;; esac
 }
+safe_input() {
+    case "$1" in
+        /tmp/afdo_probe/workflow-*/*)
+            test -n "${WF_MEDIA_DIR:-}" && test "${1%/*}" = "$WF_MEDIA_DIR" &&
+                test "$(stat -f -c %T "$WF_MEDIA_DIR")" = tmpfs && test ! -L "$1"
+            ;;
+        *) safe_path "$1" ;;
+    esac
+}
 step_log() {
     safe_path "$1"
     test ! -e "$1" || { echo 'step log already exists' >&2; return 2; }
