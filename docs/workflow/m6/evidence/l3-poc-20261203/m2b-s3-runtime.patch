@@ -1,0 +1,429 @@
+--- a/workflow/afdo_wf/live.py
++++ b/workflow/afdo_wf/live.py
+@@ -2,0 +3 @@
++from .training_paths import is_training_path
+@@ -252 +253 @@
+-        board_path(remote)
++        board_path(remote, is_training_path(remote))
+@@ -333 +334 @@
+-    def launch(self,name,argv,out,env=None,timeout=600):
++    def launch(self,name,argv,out,env=None,timeout=600, *, tmpfs=None):
+@@ -335 +336,6 @@
+-        if budgets := self.job.get('pgo_step_storage'):
++        budgets = self.job.get('pgo_step_storage')
++        if tmpfs is not None:
++            require(is_training_path(tmpfs), "invalid S3 tmpfs scope")
++            step_storage.capacity(self.transport, tmpfs, {'reference_transfer_footprint': budgets['training']},
++                                  Path(out)/(name+'-space.json'), inodes=self.job['pgo_training_inode_budget'])
++        elif budgets:
+@@ -344 +350 @@
+-        t=self.transport;control=self.remote+'/control-'+name;board_path(control,True)
++        t=self.transport; area=tmpfs or self.remote; control=area+'/control-'+name; board_path(control,True)
+@@ -346 +352 @@
+-                                     (self.remote+'/'+name,Path(out)/name,Path(out)/(name+'.pull.json'))]:
++                                     (area+'/'+name,Path(out)/name,Path(out)/(name+'.pull.json'))]:
+@@ -351 +357,8 @@
+-        t.push(script,control+'/launch.sh')
++        if tmpfs is None:
++            t.push(script,control+'/launch.sh')
++        else:
++            target = control+'/launch.sh'
++            rc, stdout, stderr = t.invoke(['push', str(script), target])
++            require(rc == 0, 'tmpfs launch script push failed: '+stdout+stderr)
++            require(t.shell('sha256sum -- '+q(target), True).split()[0] == sha256(script),
++                    'tmpfs launch script hash differs')
+@@ -371 +384 @@
+-            footprints=t.shell('du -sk '+q(control)+' '+q(self.remote+'/'+name), True)
++            footprints=t.shell('du -sk '+q(control)+' '+q(area+'/'+name), True)
+@@ -375 +388 @@
+-            step_storage.capacity(t, self.b, dict(archive_copy=actual),
++            step_storage.capacity(t, tmpfs or self.b, dict(archive_copy=actual),
+@@ -592 +605 @@
+-    def deploy_variant(self,result,out):
++    def deploy_variant(self,result,out, *, tmpfs=None):
+@@ -608 +621,6 @@
+-            components = dict(tar=step_storage.allocated(archive.stat().st_size),
++            tar_bytes = step_storage.allocated(archive.stat().st_size)
++            if tmpfs is not None:
++                require(is_training_path(tmpfs), 'deployment tar must use the private S3 tmpfs')
++                step_storage.capacity(self.transport, tmpfs, {'tar':tar_bytes}, Path(out)/(variant+'-tar-tmpfs-space.json'),
++                                      inodes=1)
++            components = dict(tar=0 if tmpfs is not None else tar_bytes,
+@@ -612,2 +630,5 @@
+-            step_storage.capacity(self.transport, self.b, components, Path(out)/(variant+'-deployment-space.json'))
+-        self.push_owned(archive,self.remote+'/'+variant+'.tar')
++            step_storage.capacity(self.transport, self.b, components, Path(out)/(variant+'-deployment-space.json'),
++                                  inodes=2+len(members)+len({str(Path(name).parent) for name in members})
++                                  if self.job.get('pgo_training_tmpfs') else None)
++        staged_tar = (tmpfs or self.remote)+'/'+variant+'.tar'
++        self.push_owned(archive,staged_tar)
+@@ -615 +636 @@
+-        self.transport.shell('test ! -e '+q(remote)+' && mkdir -p '+q(remote)+' && tar -xf '+q(self.remote+'/'+variant+'.tar')+' -C '+q(remote))
++        self.transport.shell('test ! -e '+q(remote)+' && mkdir -p '+q(remote)+' && tar -xf '+q(staged_tar)+' -C '+q(remote))
+@@ -617 +638 @@
+-            self.release_host_artifact(self.remote+'/'+variant+'.tar')
++            self.release_host_artifact(staged_tar)
+@@ -645,2 +666,2 @@
+-    def oracle_command(self, name, x, deployment):
+-        remote=self.remote+'/'+name
++    def oracle_command(self, name, x, deployment, *, tmpfs=None):
++        remote=(tmpfs or self.remote)+'/'+name
+@@ -656,0 +678,4 @@
++        if tmpfs is not None:
++            env = {**(env or {}), 'WF_TRAINING_DIR': tmpfs}
++            if deployment and deployment.get('variant') == 'PGOGEN':
++                env['LLVM_PROFILE_FILE'] = remote+'/setup/%m.profraw'
+@@ -659,4 +684,8 @@
+-    def oracle(self,name,x,deployment,out):
+-        argv, env = self.oracle_command(name, x, deployment)
+-        self.launch(name, argv, out, env)
+-        remote = self.remote + '/' + name
++    def oracle(self,name,x,deployment,out, *, tmpfs=None):
++        if tmpfs is None:
++            argv, env = self.oracle_command(name, x, deployment)
++            self.launch(name, argv, out, env)
++        else:
++            argv, env = self.oracle_command(name, x, deployment, tmpfs=tmpfs)
++            self.launch(name, argv, out, env, tmpfs=tmpfs)
++        remote = (tmpfs or self.remote) + '/' + name
+--- a/workflow/afdo_wf/pgo_live.py
++++ b/workflow/afdo_wf/pgo_live.py
+@@ -165,0 +166,7 @@
++        if self.job.get('pgo_training_tmpfs'):
++            from .training_poc import collect, scratch
++            with scratch(self) as tmpfs:
++                deployment = self.deploy_variant(self.details(store, 'build')['generation'], out, tmpfs=tmpfs)
++                deployment['variant'] = 'PGOGEN'
++                with step_storage.media(self, item, Path(out)/'training-media') as staged:
++                    return collect(self, out, store, deployment, staged, tmpfs)
+--- a/workflow/afdo_wf/pgo.py
++++ b/workflow/afdo_wf/pgo.py
+@@ -13,0 +14 @@
++MERGED_RAW_NAME = re.compile(r'[0-9]+_[0-9]+\.profraw')
+@@ -120 +121 @@
+-def read_inventory(directory, pid, exit_code):
++def read_inventory(directory, pid, exit_code, mode='pid'):
+@@ -132 +133,2 @@
+-        require(match is not None and match[1] == str(pid) and name not in seen,
++        scoped = MERGED_RAW_NAME.fullmatch(name) if mode == 'merge' else match and match[1] == str(pid)
++        require(mode in ('merge', 'pid') and scoped and name not in seen,
+@@ -181 +183 @@
+-        inventory = read_inventory(directory, run['pid'], run['exit_code'])
++        inventory = read_inventory(directory, run['pid'], run['exit_code'], run.get('mode', 'pid'))
+--- a/workflow/afdo_wf/receipts.py
++++ b/workflow/afdo_wf/receipts.py
+@@ -11,0 +12 @@
++from .training_paths import is_training_path
+@@ -223 +224 @@
+-    require(remote_dir.startswith('/opt/afdo_agent/work/') and '..' not in Path(remote_dir).parts,'unsafe remote delete')
++    require((remote_dir.startswith('/opt/afdo_agent/work/') or is_training_path(remote_dir)) and '..' not in Path(remote_dir).parts,'unsafe remote delete')
+@@ -231 +232 @@
+-    require(r['remote_dir'].startswith('/opt/afdo_agent/work/') and '..' not in Path(r['remote_dir']).parts,'unsafe remote deletion receipt')
++    require((r['remote_dir'].startswith('/opt/afdo_agent/work/') or is_training_path(r['remote_dir'])) and '..' not in Path(r['remote_dir']).parts,'unsafe remote deletion receipt')
+--- a/workflow/afdo_wf/transport.py
++++ b/workflow/afdo_wf/transport.py
+@@ -13,0 +14 @@
++from .training_paths import is_training_path
+@@ -19 +20 @@
+-    require(path.startswith(prefix) and ".." not in Path(path).parts,"unsafe board path")
++    require((path.startswith(prefix) or work and is_training_path(path)) and ".." not in Path(path).parts,"unsafe board path")
+@@ -122 +123 @@
+-        board_path(remote)
++        board_path(remote,is_training_path(remote))
+@@ -135 +136 @@
+-        board_path(path)
++        board_path(path,is_training_path(path))
+@@ -167 +168 @@
+-        remote=action['remote'];board_path(remote)
++        remote=action['remote'];board_path(remote,is_training_path(remote))
+@@ -188 +189 @@
+-        self.shell('rm -rf -- '+board_path(remote))
++        self.shell('rm -rf -- '+board_path(remote,is_training_path(remote)))
+@@ -207 +208 @@
+-            path = q(remote) if remote == '/opt/afdo_agent' else board_path(remote)
++            path = q(remote) if remote == '/opt/afdo_agent' else board_path(remote, is_training_path(remote))
+--- a/workflow/afdo_wf/step_storage.py
++++ b/workflow/afdo_wf/step_storage.py
+@@ -14 +14 @@
+-def capacity(transport, remote, components, receipt, actual=None):
++def capacity(transport, remote, components, receipt, actual=None, *, inodes=None):
+@@ -19,0 +20,5 @@
++    if inodes is not None:
++        available = int(transport.shell("df -Pi "+q(remote)+" | awk 'END {print $4}'", True))
++        required = (11*inodes+9)//10
++        record.update(planned_inodes=inodes, required_inodes=required, available_inodes=available,
++                      passed=record['passed'] and available >= required)
+@@ -40 +45,2 @@
+-    capacity(t, parent, {'media': allocated(src.stat().st_size), 'directory': 4096}, receipt)
++    capacity(t, parent, {'media': allocated(src.stat().st_size), 'directory': 4096}, receipt,
++             inodes=2 if runner.job.get('pgo_training_tmpfs') else None)
+--- /dev/null
++++ b/workflow/afdo_wf/training_paths.py
+@@ -0,0 +1,9 @@
++"""Exact private tmpfs paths used by the M2b training PoC."""
++import re
++from pathlib import PurePosixPath
++
++NAME = re.compile(r"/tmp/afdo_probe/m2b-training-[a-f0-9]{32}(?:/[A-Za-z0-9_.-]+)*")
++
++
++def is_training_path(path):
++    return bool(NAME.fullmatch(path) and all(part not in (".", "..") for part in PurePosixPath(path).parts))
+--- /dev/null
++++ b/workflow/afdo_wf/training_poc.py
+@@ -0,0 +1,130 @@
++"""S3 training-only storage, profile equivalence, and verified round checkpoints."""
++from collections import defaultdict
++from contextlib import contextmanager
++from pathlib import Path
++import os
++import re
++import time
++from uuid import uuid4
++
++from . import pgo, step_storage
++from .common import json_load, require, save, sha256
++from .transport import q
++
++
++@contextmanager
++def scratch(runner):
++    t = runner.transport
++    remote = "/tmp/afdo_probe/m2b-training-" + uuid4().hex
++    t.shell('test "$(stat -f -c %T /tmp)" = tmpfs && test ! -L /tmp/afdo_probe && '
++            'test -d /tmp/afdo_probe && test ! -e '+q(remote)+' && test ! -L '+q(remote), True)
++    action = dict(kind='empty_directory', remote=remote)
++    runner.cleanup.register(action)
++    t.shell('mkdir -m 700 -- '+q(remote))
++    try:
++        yield remote
++    except BaseException:
++        # The existing cleanup journal retains unpulled children before removing the parent.
++        raise
++    else:
++        t.undo(action)
++        runner.cleanup.data['cleanup_pending'].remove(action)
++        save(runner.cleanup.path, runner.cleanup.data)
++
++
++def wrapped(runner, name, tmpfs, argv):
++    return ['bash', runner.scripts+'/s3_round.sh', tmpfs+'/control-'+name, *argv]
++
++
++def compare_modes(runner, out, local, build):
++    def profdata(args):
++        return runner.host([*runner.job['profdata'], *args], out).stdout.decode()
++    groups = defaultdict(list)
++    for f in sorted((local/'pid').glob('*.profraw')):
++        m = re.fullmatch(r'([0-9]+_[0-9]+)-[1-9][0-9]*\.profraw', f.name)
++        require(m, 'unexpected profile from per-process probe')
++        groups[m[1]].append(f)
++    merged = {f.stem:f for f in (local/'merge').glob('*.profraw')}
++    record = out/'merge-equivalence.json'
++    require(groups and set(groups) == set(merged), 'probe did not cover equal profile modules')
++    modules = []
++    for name, inputs in groups.items():
++        require(len(inputs) == 2, 'short probe must contain two independent decoder PIDs')
++        want = out/(name+'-pid.profdata')
++        got = out/(name+'-merge.profdata')
++        profdata(['merge', '-o', str(want), *map(str, inputs)])
++        profdata(['merge', '-o', str(got), str(merged[name])])
++        by_pid = pgo.show_profile(want, 'indexed', profdata)
++        pooled = pgo.show_profile(got, 'indexed', profdata)
++        different = set(by_pid['records']) ^ set(pooled['records'])
++        different |= {key for key in by_pid['records'].keys() & pooled['records'].keys()
++                      if by_pid['records'][key] != pooled['records'][key]}
++        modules.append(dict(module=name, ids=by_pid['ids'], merge_ids=pooled['ids'], records=len(by_pid['records']),
++                            mismatches=len(different), first_mismatches=sorted(different)[:20],
++                            inputs_sha256=[sha256(input) for input in inputs],
++                            merge_file_sha256=sha256(merged[name]), pass_count_equality=by_pid == pooled))
++    observed = {build['pgo_evidence']['build_ids'].get(build_id)
++                for module in modules for build_id in module['ids']}
++    passed = set(build['artifacts']) <= observed and all(row['pass_count_equality'] for row in modules)
++    save(record, dict(passed=passed, short_decoder_processes_per_mode=2, modules=modules))
++    require(passed, 'short decoder profile equality or target identity failed: '+str(record))
++
++
++def state(stage, number=None, detail=None):
++    path = os.environ.get('M6_CONTROLLER_STATE')
++    if path:
++        save(path, dict(stage=stage, block=None, round=number, detail=detail, updated=time.time()))
++
++
++def accepted_rounds(job):
++    if not (anchor := job.get('verified_training_prefix')):
++        return []
++    manifest = Path(anchor['path'])
++    require(sha256(manifest) == anchor['sha256'], 'S3 verified prefix digest differs')
++    rounds = json_load(manifest)
++    for n, row in enumerate(rounds, 1):
++        local = Path(row['local'])
++        require(local.resolve().is_relative_to(Path(job['output']).resolve()),
++                'S3 prefix outside run evidence scope')
++        require(row['id'] == f'pgo-train-{n}', 'non-contiguous S3 training prefix')
++        require(pgo.read_inventory(local, row['pid'], row['exit_code'], 'merge') == row['profiles'],
++                'prior S3 profraw evidence differs')
++        files = {local.parent/(row['id']+'.pull.json'): row['pull_receipt_sha256'],
++                 local.parent/(row['id']+'-correctness-oracle.json'): row['oracle_sha256'],
++                 local/'maps/decoder-check.json': row['identity_sha256']}
++        require(all(sha256(path) == digest for path, digest in files.items()), 'prior S3 verification changed')
++    return rounds
++
++
++def collect(runner, out, store, deployment, item, tmpfs):
++    runs = accepted_rounds(runner.job)
++    env = runner.workload_environment(deployment, runner.scripts+'/PGOGEN-manifest.json')
++    env.update(WF_TRAINING_DIR=tmpfs, WF_MEDIA_DIR=str(Path(item['path']).parent))
++    name = 'pgo-merge-probe'
++    state('S3-short-profile-comparison')
++    argv = ['bash', runner.scripts+'/pgo_merge_probe.sh', tmpfs+'/'+name,
++            str(runner.platform.cpu), item['path']]
++    runner.launch(name, wrapped(runner, name, tmpfs, argv), out, env, timeout=450, tmpfs=tmpfs)
++    local = runner.pull_run(tmpfs+'/'+name, Path(out)/name)
++    compare_modes(runner, out, local, runner.details(store, 'build'))
++    for index in range(len(runs)+1, runner.package['collect']['runs']+1):
++        name = f'pgo-train-{index}'
++        remote = tmpfs+'/'+name
++        state('S3-training', index)
++        args = ['bash', runner.scripts+'/pgo_train.sh', remote, str(runner.platform.cpu), '600',
++                'bash', runner.scripts+'/timed.sh', 'train', deployment['remote'], item['path'], remote+'/result']
++        runner.launch(name, wrapped(runner, name, tmpfs, args), out, env, timeout=1200, tmpfs=tmpfs)
++        local = runner.pull_run(remote, Path(out)/name)
++        exit_code = int((local/'collect.exit').read_text())
++        require(exit_code == 0 and 'Got EOS' in (local/'collect.log').read_text(), 'PGOGEN training failed')
++        runner.verify_maps(local, deployment, item['path'])
++        decoder, = json_load(local/'maps/decoder-check.json')['candidates']
++        profiles = pgo.read_inventory(local, decoder['pid'], exit_code, 'merge')
++        state('S3-training-correctness', index)
++        runner.oracle(name+'-correctness', item, deployment, out, tmpfs=tmpfs)
++        runs.append(dict(id=name, local=str(local), pid=decoder['pid'], exit_code=exit_code, profiles=profiles,
++                         mode='merge', pull_receipt_sha256=sha256(Path(out)/(name+'.pull.json')),
++                         oracle_sha256=sha256(Path(out)/(name+'-correctness-oracle.json')),
++                         identity_sha256=sha256(local/'maps/decoder-check.json')))
++        save(out/'training-runs.json', runs)
++    return dict(runs=runs, pgo_evidence=dict(completed=len(runs), profraw_files=sum(len(r['profiles']) for r in runs)))
+--- a/workflow/board/common.sh
++++ b/workflow/board/common.sh
+@@ -6 +6,9 @@
+-    case "$1" in /opt/afdo_agent/*) ;; *) echo 'unsafe output path' >&2; return 2;; esac
++    case "$1" in
++        /opt/afdo_agent/*) ;;
++        /tmp/afdo_probe/m2b-training-*)
++            [[ "${WF_TRAINING_DIR:-}" =~ ^/tmp/afdo_probe/m2b-training-[a-f0-9]{32}$ ]] &&
++                [[ "$1" == "$WF_TRAINING_DIR/"* ]] &&
++                test ! -L "$WF_TRAINING_DIR" &&
++                test "$(stat -f -c %T "$WF_TRAINING_DIR")" = tmpfs || return 2
++            ;;
++        *) echo 'unsafe output path' >&2; return 2;; esac
+--- a/workflow/board/pgo_train.sh
++++ b/workflow/board/pgo_train.sh
+@@ -11 +11,3 @@
+-export LLVM_PROFILE_FILE="$run/setup/%m-%p.profraw"
++profile_name='%m-%p.profraw'
++if test -n "${WF_TRAINING_DIR:-}"; then profile_name='%m.profraw'; fi
++export LLVM_PROFILE_FILE="$run/setup/$profile_name"
+@@ -15 +17 @@
+-export LLVM_PROFILE_FILE="$run/raw/%m-%p.profraw"
++export LLVM_PROFILE_FILE="$run/raw/$profile_name"
+--- /dev/null
++++ b/workflow/board/s3_round.sh
+@@ -0,0 +1,9 @@
++#!/bin/bash
++set -euo pipefail
++here=${0%/*}
++. "$here/common.sh"
++control=$1
++shift
++safe_path "$control"
++bash "$here/start_gate.sh" "$here/capabilities.tsv" "$control/temperature.log"
++exec "$@"
+--- /dev/null
++++ b/workflow/board/pgo_merge_probe.sh
+@@ -0,0 +1,22 @@
++#!/bin/bash
++# Two short decoder processes per mode, equal argv, one output pool per mode.
++set -euo pipefail
++here=${0%/*}; . "$here/common.sh"
++out=$1; cpu=$2; input=$3
++safe_path "$out"; safe_input "$input"
++mkdir -m 700 "$out" "$out/setup" "$out/pid" "$out/merge"
++export HOME="$out" TMPDIR="$out" XDG_CACHE_HOME="$out/cache" XDG_STATE_HOME="$out/state"
++export GST_REGISTRY_1_0="$out/registry.bin" LLVM_PROFILE_FILE="$out/setup/%m.profraw"
++gst-inspect-1.0 avdec_h264 > "$out/setup/registry.log" 2>&1
++test -s "$GST_REGISTRY_1_0"
++export GST_REGISTRY_UPDATE=no
++for mode in pid merge; do
++    profile='%m.profraw'
++    if test "$mode" = pid; then profile='%m-%p.profraw'; fi
++    export LLVM_PROFILE_FILE="$out/$mode/$profile"
++    for repetition in 1 2; do
++        log="$out/$mode-$repetition.log"
++        bash "$here/watchdog.sh" 90 taskset -c "$cpu" gst-launch-1.0 -e             filesrc "location=$input" '!' qtdemux '!' h264parse '!' identity eos-after=120 '!'             avdec_h264 max-threads=1 '!' video/x-raw,format=I420 '!' fakesink sync=false > "$log" 2>&1
++        grep -q 'Got EOS' "$log"
++    done
++done
+--- a/workflow/packages/ffmpeg/workloads/timed.sh
++++ b/workflow/packages/ffmpeg/workloads/timed.sh
+@@ -5 +5,9 @@
+-case "$variant:$result" in /opt/afdo_agent/*:/opt/afdo_agent/*) ;; *) exit 2;; esac
++case "$variant:$result" in
++    /opt/afdo_agent/*:/opt/afdo_agent/*) ;;
++    /opt/afdo_agent/*:/tmp/afdo_probe/m2b-training-*)
++        [[ "${WF_TRAINING_DIR:-}" =~ ^/tmp/afdo_probe/m2b-training-[a-f0-9]{32}$ ]] &&
++            [[ "$result" == "$WF_TRAINING_DIR/"* ]] &&
++            test ! -L "$WF_TRAINING_DIR" &&
++            test "$(stat -f -c %T "$WF_TRAINING_DIR")" = tmpfs || exit 2 ;;
++    *) exit 2 ;;
++esac
+--- a/board-stages.py
++++ b/board-stages.py
+@@ -7 +7 @@
+-from afdo_wf import host_build, pgo_frozen, scheduler
++from afdo_wf import host_build, pgo_frozen, scheduler, step_storage, training_poc
+@@ -31,0 +32 @@
++    started=time.monotonic()
+@@ -44 +45,2 @@
+-                time.sleep(1800)
++                require(time.monotonic()-started < 8*3600, 'M2b board lock wait exceeded 8 hours')
++                time.sleep(5)
+@@ -130 +132,9 @@
+-                    runner.ensure_work()
++                    scripts = list((runner.code/'board').glob('*.sh'))
++                    package = (Path(launch['package']).parent/'workloads')
++                    scripts += [f for f in package.glob('*.sh') if f.name != 'timed.sh']
++                    scripts += [runner.code/'packages/ffmpeg/workloads/timed.sh']
++                    byte_budget = sum(step_storage.allocated(f.stat().st_size) for f in scripts)+8*4096
++                    step_storage.capacity(runner.transport, runner.b, dict(scripts_and_directories=byte_budget),
++                                          out/'s3-opt-script-budget.json', inodes=len(scripts)+8)
++                    if label != 'collect':
++                        runner.ensure_work()
+@@ -194,0 +205 @@
++        training_poc.state(stage, detail=status)
+@@ -204 +215,7 @@
+-    stages=scheduler.execute(['preflight'] if preflight_only else list(scheduled),scheduled,work/'stages',work/'receipts',inputs,progress,
++    accepted = {}
++    for stage in ('preflight', 'build', 'deploy'):
++        store.verify(stage)
++        receipt = store.path(stage)
++        accepted[stage] = dict(path=str(receipt), sha256=sha256(receipt))
++    save(evidence/'verified-s0-s2.json', accepted)
++    stages=scheduler.execute(['collect','convert','rebuild'],scheduled,work/'stages',work/'receipts',inputs,progress,
+--- /dev/null
++++ b/execute.sh
+@@ -0,0 +1,16 @@
++#!/bin/bash
++set -eu
++run=$1
++p1=$2
++l2=$3
++export M6_CONTROLLER_STATE="$run/controller-state.json"
++python3 -B - "$M6_CONTROLLER_STATE" <<'PY'
++from afdo_wf.common import save
++import sys
++save(sys.argv[1], dict(stage='waiting for P1 board admission', block=None, round=None))
++PY
++while ! test -s "$p1/board-measure/P1-family-board-release.json"; do
++    test ! -s "$p1/service/terminal.json"
++    sleep 20
++done
++exec python3 -B -u "$run/board-stages.py" "$run" "$l2"

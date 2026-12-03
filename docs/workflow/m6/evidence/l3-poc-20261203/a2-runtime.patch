@@ -1,0 +1,260 @@
+--- a/analyze_l3.py
++++ b/analyze_l3.py
+@@ -15,0 +16 @@
++    'A2': [('OF-C','OF'),('OFH','OF')],
+@@ -46,0 +48 @@
++        prefix = 'A' if family == 'A2' else family
+@@ -49 +51 @@
+-                           if arm!=family+'-DEF' and (arm.split('-',1)[1],'DEF') not in comparisons)
++                           if arm!=prefix+'-DEF' and (arm.split('-',1)[1],'DEF') not in comparisons)
+@@ -52 +54 @@
+-            a,b=family+'-'+a,family+'-'+b
++            a,b=prefix+'-'+a,prefix+'-'+b
+@@ -88,0 +91,11 @@
++    if set(families) == {'A2'}:
++        steady = {candidate: json_load(run/'steady'/candidate/'result.json')
++                  for candidate in ('A-OF', 'A-OF-C', 'A-OFH')}
++        save(run/'formal-analysis.json', dict(families=families, confidence=1-.05/6, steady=steady,
++             F_diagnostic_arms={}, scope='A2 descriptive only'))
++        return
++    if set(families) == {'P1'}:
++        save(run/'formal-analysis.json', dict(families=families, confidence=1-.05/6,
++             F_diagnostic_arms={'P1': ['P1-BP', 'P1-TL']},
++             scope='descriptive P1 only', bca='not used to decide'))
++        return
+--- a/board_measure.py
++++ b/board_measure.py
+@@ -16,0 +17 @@
++from resume import stage
+@@ -81,3 +82,2 @@
+-    accepted=json_load(folder/'attempt/p1-host-acceptance.json')
+-    require(accepted['host_checks']=='complete' and sha256(accepted['profile']['path'])==accepted['profile']['sha256'],
+-            'P1 host variant not accepted')
++    require(sha256(job['afdo']['path']) == job['afdo']['sha256'], 'A2 frozen AFDO profile changed')
++    require((folder/'layouts/order-seal.json').is_file(), 'A2 order seal absent')
+@@ -86,0 +87,2 @@
++    resumed = stage(folder/'resume-prefix.json', seal, root, local/'measure-A2', 'A2')
++    save(folder/'controller-state.json', dict(stage='placement', block=resumed+1, round=None))
+@@ -144 +146,2 @@
+-                completed=time.time()
++                completed=json_load(local/('measure-'+family)/'progress.json')['updated']
++                save(folder/'controller-state.json', dict(stage='post-timing-oracles', block=16, round=None))
+@@ -154 +157 @@
+-                family_arms=[arm for arm in arms if arm.split('-')[0]==family]
++                family_arms=plan['williams']['families'][family]['arm_by_number']
+@@ -156 +159 @@
+-                if family=='A':
++                if family=='A2':
+@@ -168 +171,3 @@
+-                    steady_check(root,folder,plan,session,steady_boundary)
++                    for candidate in ('A-OF', 'A-OF-C', 'A-OFH'):
++                        steady_check(root,folder,plan,session,steady_boundary,candidate)
++            save(folder/'controller-state.json', dict(stage='joint-analysis', block=16, round=None))
+@@ -176,0 +182 @@
++                save(folder/'controller-state.json', dict(stage='mechanism-F', block=24, round=None, arm=arm))
+--- a/board_handoff.py
++++ b/board_handoff.py
+@@ -20 +20 @@
+-            active=any(field.endswith('/io-retry-20261202/board-stages.py')
++            active=any(field.endswith('/board-stages.py')
+--- a/timing-driver.py
++++ b/timing-driver.py
+@@ -2,0 +3,2 @@
++from functools import partial
++from round_stream import sdb_runner
+@@ -11 +13 @@
+-assert family in ("A","P1")
++assert family == "A2"
+@@ -16 +18 @@
+-assert schedule["n"]=={"A":64,"P1":24}[family] and package["primary_interval"]=="t"
++assert schedule["n"] == 16 and package["confidence"] == 1-.05/6
+@@ -21 +23,5 @@
+-board=SDB("192.168.108.26:26101",current/"transport")
++state = local.parent/"controller-state.json"
++block_number = None
++def round_status(number, scene, arm, placement):
++    save(state, dict(stage="timing", block=block_number, round=number, scenario=scene, arm=arm, placement=placement))
++board=SDB("192.168.108.26:26101", current/"transport", runner=partial(sdb_runner, on_round=round_status))
+@@ -159,0 +166,3 @@
++    global block_number
++    block_number = index
++    save(state, dict(stage="block-admission", block=index, round=None))
+@@ -185 +194,2 @@
+-                require(response.strip()=="driver_rc=0","timing script returned "+response)
++                body = [line for line in response.splitlines() if line.strip() and not line.startswith("@@ round=")]
++                require(body == ["driver_rc=0"], "timing script returned "+response)
+@@ -211,0 +222 @@
++    resume = json_load(local.parent/"resume-prefix.json")["verified_blocks"]
+@@ -222,0 +234,2 @@
++            if last <= resume:
++                continue
+--- a/timing.sh
++++ b/timing.sh
+@@ -6 +6 @@
+-[[ "$2" =~ ^(A|P1)$ ]]
++test "$2" = A2
+@@ -13 +13 @@
+-exec >"$out/driver.log" 2>&1
++exec 3>&1 >"$out/driver.log" 2>&1
+@@ -62,0 +63 @@
++    printf '@@ round=%s scene=%s arm=%s place=%s\n' "$number" "$role" "$variant" "$place" >&3
+--- a/steady_l3.py
++++ b/steady_l3.py
+@@ -8 +8 @@
+-from afdo_wf.common import require, save, sha256
++from afdo_wf.common import json_load, require, save, sha256
+@@ -14 +13,0 @@
+-CANDIDATE='A-OF'
+@@ -42,3 +41,3 @@
+-def work(root, run, plan, session, boundary):
+-    local=run/'steady'
+-    local.mkdir()
++def work(root, run, plan, session, boundary, candidate_arm):
++    local=run/'steady'/candidate_arm
++    local.mkdir(parents=True)
+@@ -46 +45,2 @@
+-    session.push(run/'steady.sh',remote)
++    if remote not in session.owned:
++        session.push(run/'steady.sh',remote)
+@@ -50 +50,2 @@
+-    def one_round(mode, arm, label):
++    def one_round(mode, arm, label, block=None):
++        label = candidate_arm+'-'+label
+@@ -51,0 +53,2 @@
++        save(run/'controller-state.json', dict(stage='steady-'+mode, arm=arm,
++             block=block, round=label))
+@@ -79 +82 @@
+-    for arm in (CONTROL,CANDIDATE):
++    for arm in (CONTROL,candidate_arm):
+@@ -82,8 +85,2 @@
+-    pilot=[]
+-    for index in range(1,11):
+-        boundary(f'pilot-{index:02}')
+-        pilot.append(read_round(one_round('measure',CONTROL,f'steady-pilot-{index:02}')))
+-    n=stats.budget([row['seconds'] for row in pilot])
+-    sequence_seed=plan['steady']['order_seeds']['C4']
+-    bootstrap=plan['steady']['bootstrap_seeds']['C4']
+-    sequence=stats.order(n,sequence_seed,(CONTROL,CANDIDATE))
++    sequence_seed=plan['steady'][candidate_arm]['order_seed']
++    bootstrap=plan['steady'][candidate_arm]['bootstrap_seed']
+@@ -91,4 +88,43 @@
+-    save(locked,dict(pilot=pilot,pilot_cv=statistics.stdev(row['seconds'] for row in pilot)/
+-                    statistics.mean(row['seconds'] for row in pilot),n=n,order=sequence,
+-                    order_seed=sequence_seed,bootstrap_seed=bootstrap,epsilon=.01,
+-                    confidence=1-.05/6,oracle=EXPECTED_DIGEST,warmups_per_variant=2))
++    bound = json_load(run/'job.json').get('steady_resume', {}).get(candidate_arm)
++    rows=[]
++    if bound:
++        previous = Path(bound['plan'])
++        accepted = Path(bound['blocks'])
++        require(previous.is_relative_to(root) and accepted.is_relative_to(root) and
++                sha256(previous)==bound['plan_sha256'] and sha256(accepted)==bound['blocks_sha256'],
++                'steady resume lock differs')
++        locked.write_bytes(previous.read_bytes())
++        parameters = json_load(locked)
++        n, sequence = parameters['n'], parameters['order']
++        require(sequence==stats.order(n,sequence_seed,(CONTROL,candidate_arm)) and
++                parameters['bootstrap_seed']==bootstrap,'steady resume schedule differs')
++        rows = json_load(accepted)
++        require(len(rows)<=n,'steady resume exceeds plan')
++        for index,row in enumerate(rows,1):
++            require(row['id']==index and row['complete'] and row['order']==sequence[index-1],
++                    'steady resume contains an incomplete or non-contiguous pair')
++            for role,proof in row['evidence'].items():
++                receipt=Path(proof['receipt'])
++                output=Path(proof['round'])
++                digest=Path(proof['archive'])
++                require(all(p.resolve().is_relative_to(root) for p in (receipt,output,digest)) and
++                        sha256(receipt)==proof['receipt_sha256'],'steady resume evidence binding changed')
++                pull=json_load(receipt)
++                require(sha256(digest)==pull['archive_sha256'],'steady resume archive changed')
++                current=read_round(output)
++                for file in ('times','fixed-frequency','capabilities','telemetry','stderr','platform'):
++                    require(sha256(output/file)==proof['round_sha256'][file],'steady resume round changed')
++                require(row[role]==current['seconds'] and row[role+'_flag']==current['telemetry']['classification'],
++                        'steady resume result differs from retained raw evidence')
++        save(local/'blocks.json',rows)
++    else:
++        pilot=[]
++        for index in range(1,11):
++            boundary(f'pilot-{index:02}')
++            pilot.append(read_round(one_round('measure',CONTROL,f'steady-pilot-{index:02}')))
++        n=stats.budget([row['seconds'] for row in pilot])
++        sequence=stats.order(n,sequence_seed,(CONTROL,candidate_arm))
++        save(locked,dict(pilot=pilot,pilot_cv=statistics.stdev(row['seconds'] for row in pilot)/
++                        statistics.mean(row['seconds'] for row in pilot),n=n,order=sequence,
++                        order_seed=sequence_seed,bootstrap_seed=bootstrap,epsilon=.01,
++                        confidence=1-.05/6,oracle=EXPECTED_DIGEST,warmups_per_variant=2))
+@@ -99 +135 @@
+-        for arm in (CONTROL,CANDIDATE):
++        for arm in (CONTROL,candidate_arm):
+@@ -101 +136,0 @@
+-    rows=[]
+@@ -102,0 +138,2 @@
++        if index <= len(rows):
++            continue
+@@ -105 +142 @@
+-        data={}
++        data, evidence = {}, {}
+@@ -107,2 +144,9 @@
+-            data[arm]=read_round(one_round('measure',arm,f'steady-{index:02}-{arm}'))
+-        reference,candidate=data[CONTROL],data[CANDIDATE]
++            output=one_round('measure',arm,f'steady-{index:02}-{arm}', block=index)
++            data[arm]=read_round(output)
++            role='control' if arm==CONTROL else 'candidate'
++            receipt=output.parent/(output.name+'-verified-pull.json')
++            evidence[role]=dict(round=str(output), receipt=str(receipt), receipt_sha256=sha256(receipt),
++                                archive=str(output.parent/(output.name+'.tar')),
++                                round_sha256={name:sha256(output/name) for name in
++                                              ('times','fixed-frequency','capabilities','telemetry','stderr','platform')})
++        reference,candidate=data[CONTROL],data[candidate_arm]
+@@ -111 +155 @@
+-                         candidate_flag=candidate['telemetry']['classification'],order=pair))
++                         candidate_flag=candidate['telemetry']['classification'],order=pair,evidence=evidence))
+@@ -113 +157 @@
+-    for arm in (CONTROL,CANDIDATE):
++    for arm in (CONTROL,candidate_arm):
+@@ -123 +167 @@
+-        comparison=[CANDIDATE,CONTROL],m1_checks=stats_record))
++        comparison=[candidate_arm,CONTROL],m1_checks=stats_record))
+--- a/steady.sh
++++ b/steady.sh
+@@ -6 +6 @@
+-[[ "$arm" =~ ^A-(OF|DEF)$ ]]
++[[ "$arm" =~ ^A-(OF|OF-C|OFH|DEF)$ ]]
+--- /dev/null
++++ b/execute.sh
+@@ -0,0 +1,33 @@
++#!/bin/bash
++set -eu
++root=$1
++run=$2
++prior=$3
++p1=$4
++l2=$5
++work=${run%/*}
++python3 -B - "$run" <<'PY'
++from pathlib import Path
++import sys
++from afdo_wf.common import save
++save(Path(sys.argv[1]) / 'controller-state.json', dict(stage='host-admission-for-A2-links', block=None, round=None))
++PY
++python3 -B "$run/wait-admission.py" "$root" "$run/host-link-admission.jsonl" A2-links
++ionice -c3 nice -n 19 python3 -B "$work/poc/prepare_a2.py" "$root" "$run" "$prior" "$work"
++python3 -B - "$run" <<'PY'
++from pathlib import Path
++import sys
++from afdo_wf.common import save
++save(Path(sys.argv[1]) / 'controller-state.json', dict(stage='waiting for P1 formal completion', block=None, round=None))
++PY
++while ! test -s "$p1/service/terminal.json"; do sleep 30; done
++python3 -B - "$p1" <<'PY'
++from pathlib import Path
++import sys
++from afdo_wf.common import json_load, require
++p=Path(sys.argv[1])
++require(json_load(p/'service/terminal.json')['exit_code']==0, 'P1 did not complete and restore the board')
++require(json_load(p/'board-measure/final-state.json')['pending']==[], 'P1 board cleanup pending')
++PY
++python3 -B "$run/wait-admission.py" "$root" "$run/host-board-admission.jsonl" A2-board
++exec python3 -B -u "$run/board_measure.py" "$root" "$run" "$l2"

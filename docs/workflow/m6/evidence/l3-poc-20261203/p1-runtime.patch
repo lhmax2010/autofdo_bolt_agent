@@ -1,0 +1,76 @@
+--- a/analyze_l3.py
++++ b/analyze_l3.py
+@@ -88,0 +89,5 @@
++    if set(families) == {'P1'}:
++        save(run/'formal-analysis.json', dict(families=families, confidence=1-.05/6,
++             F_diagnostic_arms={'P1': ['P1-BP', 'P1-TL']},
++             scope='descriptive P1 only', bca='not used to decide'))
++        return
+--- a/board_measure.py
++++ b/board_measure.py
+@@ -16,0 +17 @@
++from resume import stage
+@@ -86,0 +88,2 @@
++    resumed = stage(folder/'resume-prefix.json', seal, root, local/'measure-P1')
++    save(folder/'controller-state.json', dict(stage='placement', block=resumed+1, round=None))
+@@ -144 +147,2 @@
+-                completed=time.time()
++                completed=json_load(local/('measure-'+family)/'progress.json')['updated']
++                save(folder/'controller-state.json', dict(stage='post-timing-oracles', block=24, round=None))
+@@ -168,0 +173 @@
++            save(folder/'controller-state.json', dict(stage='joint-analysis', block=24, round=None))
+@@ -176,0 +182 @@
++                save(folder/'controller-state.json', dict(stage='mechanism-F', block=24, round=None, arm=arm))
+--- a/board_handoff.py
++++ b/board_handoff.py
+@@ -20 +20 @@
+-            active=any(field.endswith('/io-retry-20261202/board-stages.py')
++            active=any(field.endswith('/board-stages.py')
+--- a/timing-driver.py
++++ b/timing-driver.py
+@@ -2,0 +3,2 @@
++from functools import partial
++from round_stream import sdb_runner
+@@ -21 +23,5 @@
+-board=SDB("192.168.108.26:26101",current/"transport")
++state = local.parent/"controller-state.json"
++block_number = None
++def round_status(number, scene, arm, placement):
++    save(state, dict(stage="timing", block=block_number, round=number, scenario=scene, arm=arm, placement=placement))
++board=SDB("192.168.108.26:26101", current/"transport", runner=partial(sdb_runner, on_round=round_status))
+@@ -159,0 +166,3 @@
++    global block_number
++    block_number = index
++    save(state, dict(stage="block-admission", block=index, round=None))
+@@ -185 +194,2 @@
+-                require(response.strip()=="driver_rc=0","timing script returned "+response)
++                body = [line for line in response.splitlines() if not line.startswith("@@ round=")]
++                require(body == ["driver_rc=0"], "timing script returned "+response)
+@@ -211,0 +222 @@
++    resume = json_load(local.parent/"resume-prefix.json")["verified_blocks"]
+@@ -222,0 +234,2 @@
++            if last <= resume:
++                continue
+--- a/timing.sh
++++ b/timing.sh
+@@ -13 +13 @@
+-exec >"$out/driver.log" 2>&1
++exec 3>&1 >"$out/driver.log" 2>&1
+@@ -62,0 +63 @@
++    printf '@@ round=%s scene=%s arm=%s place=%s\n' "$number" "$role" "$variant" "$place" >&3
+--- /dev/null
++++ b/execute.sh
+@@ -0,0 +1,13 @@
++#!/bin/bash
++set -eu
++root=$1
++run=$2
++l2=$3
++python3 -B - "$run" <<'PY'
++from pathlib import Path
++import sys
++from afdo_wf.common import save
++save(Path(sys.argv[1]) / 'controller-state.json', dict(stage='host-admission', block=10, round=None))
++PY
++python3 -B "$run/wait-admission.py" "$root" "$run/host-admission.jsonl" p1-resume
++python3 -B -u "$run/board_measure.py" "$root" "$run" "$l2"
