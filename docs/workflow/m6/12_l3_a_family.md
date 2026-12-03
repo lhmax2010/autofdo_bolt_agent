@@ -15,3 +15,5 @@ A 族按已封存的 64 区块 Williams 序列、区块固定效应联合模型�
 终态 UID 5001，governor schedutil，RPM 计数 1233，boot_id 与开工一致，清理待办 0。平台原值为 4096 和 128，板锁已释放。 [RPi4 终态](evidence/l3-a-20261202/board-measure-final-state.json)
 
 P1 仍在链接诊断后的停点。P 族等待 M2b RPi4 S5 和 §6.2 入场核对。A 族完成时 P1 尚无正式计时，48 小时计时条件尚未满足。
+
+入场复核返回 `waiting-for-S5`，C5 与 C6 均为 pending，截止计时为 null。 [P 族入场收据](evidence/l3-a-20261202/p-admission.json)

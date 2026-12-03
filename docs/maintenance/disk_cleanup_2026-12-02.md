@@ -61,3 +61,19 @@
 
 清理按低优先级执行，每批之间暂停。初始清理按原暂停规则执行。PM 更正后，仅当 I/O full avg60 高于 20%，或本项目构建路径与目标重叠时暂停。清理过程不持共享构建或 RPi4 板锁。暂停时间、进程和 PSI 读数逐次保存在日志。候选盘点文档中的路径列举用于互相校对，生产证据与可复现性引用继续作为保留依据。
  [暂停与继续](evidence/2026-12-02/pauses.jsonl) · [执行明细](evidence/2026-12-02/operations.jsonl) · [Git 引用核对](evidence/2026-12-02/references.json) · [结束 df](evidence/2026-12-02/df-after.txt)
+
+## 其他旧 worktree 复查
+
+| 路径 | 文件数或状态 | 保留原因 |
+| --- | ---: | --- |
+| temp/m2a-rpi5-gcc-fix-wt | 22,498 | 单次 worktree 移除超过 5,000 文件上限 |
+| temp/m2a-rpi5-wt | 22,493 | 单次 worktree 移除超过 5,000 文件上限 |
+| temp/m5-coldstart/main-wt | 22,556 | 单次 worktree 移除超过 5,000 文件上限 |
+| temp/m2b-stage-a/main-wt | 98 | 有未提交或额外内容 |
+| temp/m2b-stage-b-20261125/wt | 199 | 有未提交或额外内容 |
+| temp/m2b-stage-c-20261127/recovery-wt | 206 | 有未提交或额外内容 |
+| temp/m2b-stage-c-20261127/wt | 205 | 有未提交或额外内容 |
+| temp/m2b-zero-dso-20261126/final-wt | 202 | 有未提交或额外内容 |
+| temp/m2b-zero-dso-20261126/wt | 197 | 有未提交或额外内容 |
+
+未执行额外删除。本节复查的路径不改变本轮释放字节。
