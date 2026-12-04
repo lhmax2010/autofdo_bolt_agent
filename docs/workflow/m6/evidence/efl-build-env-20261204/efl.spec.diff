@@ -1,0 +1,15 @@
+--- EFL 1.25.1-0 source RPM / efl.spec
++++ EFL M6 baseline / efl.spec
+@@ -1174,0 +1175,6 @@
++test "$(clang -dumpversion | cut -d. -f1)" = 22
++test "$(sha256sum /emul/usr/bin/clang-22 | cut -d' ' -f1)" = 75ca0210e0a0e3084dcd0d0c237124ffc3c9b0b9d9a51f3a2ff7a91d7e6d4af2 || exit 1
++export CC=clang CXX=clang++
++export CFLAGS="$CFLAGS -O3 -mthumb -march=armv7-a -mtune=cortex-a8 -mfpu=neon -mfloat-abi=softfp -mstack-alignment=16 -fPIC -ffunction-sections -fdata-sections -fdebug-info-for-profiling -funique-internal-linkage-names"
++export CXXFLAGS="$CXXFLAGS -O3 -mthumb -march=armv7-a -mtune=cortex-a8 -mfpu=neon -mfloat-abi=softfp -mstack-alignment=16 -fPIC -ffunction-sections -fdata-sections -fdebug-info-for-profiling -funique-internal-linkage-names"
++export LDFLAGS="$LDFLAGS -fuse-ld=lld -Wl,--build-id=sha1"
+@@ -1197 +1203 @@
+-                -j %(echo "`/usr/bin/getconf _NPROCESSORS_ONLN`") \
++                -j 2 \
+@@ -1204 +1210 @@
+-                -j %(echo "`/usr/bin/getconf _NPROCESSORS_ONLN`") \
++                -j 2 \
