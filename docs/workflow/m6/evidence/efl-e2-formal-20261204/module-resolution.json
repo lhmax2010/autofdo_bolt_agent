@@ -1,0 +1,12 @@
+{
+  "private_prefixes": [
+    "EVAS",
+    "ELM",
+    "ECORE_IMF"
+  ],
+  "additional_search_path": "ECORE_WL2_SURFACE_MODULE_DIR",
+  "steady_private_feedback_sha": "139c5e7fa420e00f176c695d5b8c9f759dded008d3bdbc434376758d752b8e81",
+  "source": "efl-1.25.1/src/lib/ecore_wl2/ecore_wl2.c",
+  "reason": "The E1 release calls eina_module_arch_list_get on PACKAGE_LIB_DIR/ecore_wl2/engines, then enumerates ECORE_WL2_SURFACE_MODULE_DIR additionally. The environment variable adds the private path. The compiled platform directory remains in the enumeration.",
+  "check": "per-launch maps from the qualifying window, common system filename and SHA at gate and each formal block"
+}
