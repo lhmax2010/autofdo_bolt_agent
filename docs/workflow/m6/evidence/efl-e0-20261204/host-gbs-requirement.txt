@@ -1,0 +1,17 @@
+  2044	    my @args_inc = ();
+  2045	    if ($TERM == 1) {
+  2046	        return -1;
+  2047	    }
+  2048	    push @args, "sudo /usr/bin/build";
+  2049	    push @args, "--uid $zuid:$zgid" if ($zuid != 0 && $zgid != 0);
+  3164	# avoid inputing passwd while runnig build
+  3165	$SIG{'ALRM'} = sub {
+  3166	    if (my_system("sudo /bin/echo -n") != 0) {
+  3167	        error("sudo: failed to request passwd")
+  3168	    } else {
+  3169	        alarm(SUDOV_PERIOD);
+  3170	    }
+  3171	};
+  3172
+  3173	# trigger 'ALRM' immediately
+  3174	kill 'ALRM', $$;
