@@ -1,0 +1,21 @@
+--- E0/efl.spec
++++ E1/efl.spec
+@@ -1178,6 +1178,10 @@
+ export CFLAGS="$CFLAGS -O3 -mthumb -march=armv7-a -mtune=cortex-a8 -mfpu=neon -mfloat-abi=softfp -mstack-alignment=16 -fPIC -ffunction-sections -fdata-sections -fdebug-info-for-profiling -funique-internal-linkage-names"
+ export CXXFLAGS="$CXXFLAGS -O3 -mthumb -march=armv7-a -mtune=cortex-a8 -mfpu=neon -mfloat-abi=softfp -mstack-alignment=16 -fPIC -ffunction-sections -fdata-sections -fdebug-info-for-profiling -funique-internal-linkage-names"
+ export LDFLAGS="$LDFLAGS -fuse-ld=lld -Wl,--build-id=sha1"
++export LD_LIBRARY_PATH=/home/abuild/rpmbuild/SOURCES
++export CFLAGS="$CFLAGS -finstrument-function-entry-bare"
++export CXXFLAGS="$CXXFLAGS -finstrument-function-entry-bare"
++export LDFLAGS="$LDFLAGS -L/home/abuild/rpmbuild/SOURCES -Wl,-rpath-link,/home/abuild/rpmbuild/SOURCES -lm6_e1_entry"
+ meson setup \
+     -Dtizen=true -Dtbm=true \
+     -Davahi=false -Dx11=false -Dfb=true -Dwl=true -Dbuffer=true -Dphysics=false -Dopengl=es-egl \
+@@ -1204,6 +1208,7 @@
+                 all
+ 
+ %install
++export LD_LIBRARY_PATH=/home/abuild/rpmbuild/SOURCES
+ export DESTDIR=%{buildroot}
+ ninja \
+                 -C builddir \
