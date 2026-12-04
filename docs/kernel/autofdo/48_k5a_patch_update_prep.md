@@ -1,6 +1,6 @@
 # K5a 补丁级更新与旧计数 profile
 
-主机阶段 **STOP**。停止原因：RuntimeError('累计三方回移及逐稳定版回移均有未决差异；逐版首个冲突为 Linux 6.12.88，涉及 drivers/mmc/core/card.h, drivers/mmc/core/quirks.h, include/linux/mmc/card.h。没有可核验的完整 K′。')。
+**K5a 在源码集成阶段停止。** 板用提交所在的 Tizen 分支没有更新版本。逐个合入上游稳定版时，6.12.81 至 6.12.87 可干净合入，6.12.88 首次在三份 MMC 文件产生冲突。累计合入 6.12.120 则有 26 个文件冲突。未获得完整的新源码，两个候选均未开建。[逐版本应用收据](evidence/48-k5a/release-integration.json)
 
 板用 K 为 `0fac5de6a63091d141ad1cd3ed9d9e92b8dde708`，Tizen tizen tip 为 `42aeefac58edeb081aff440f0b60be71cbe49755`。Tizen 分支与板源的左右提交数（K 在左）为 `2	0`。选择的更新来源为 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git，上游基线 `00d7934ffcc35e65b113ba4991c8a3338bd85fc1`，目标 `fa3ff5a9ce6f5ada4510bda0d8b891018a0be4b7`，版本 6.12.120。归档增量补丁 SHA-256 为 `bcd8e9ed074b175bae43e7864e79049043290dfaab90255afa042801fe5a31ab`。[来源与原始 SHA](evidence/48-k5a/source.json)
 
@@ -36,6 +36,8 @@
 - `include/linux/mmc/card.h`
 - `net/bluetooth/hci_sync.c`
 - `net/bluetooth/sco.c`
+
+冲突涉及板上实际使用的路径。MMC 的两侧分别更新板用 SD 卡擦除规则和上游 eMMC 擦除时间规则。累计合并还涉及 ARM32 缺页异常中重新启用 IRQ 的时机、VC4 HDMI 关闭时的像素时钟与链路处理，以及 V3D 出错时持锁清除活动任务的路径。直接选择任一侧可能丢掉另一侧的行为。K5b 前需要一棵保留板级修正、并完成这些移植审查的 6.12.120 树。[冲突文件、blob 和行号](evidence/48-k5a/conflict-context.json)
 
 K′ 消费审计未完成。旧源码正 AppliedSamples 为 2,142。K′ 过期警告、按原因丢弃的行权重和前 50 实际放置未获完整实测。
 

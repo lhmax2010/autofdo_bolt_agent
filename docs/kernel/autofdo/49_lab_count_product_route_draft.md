@@ -24,7 +24,7 @@ armv7l 使用 Clang/LLD 22.1.8、LLVM=1、相同 defconfig、冻结 RPM、LOCALV
 
 ## 跨负载与补丁级别
 
-K4c 有效区块 2/10。有效区块不足，pipe 三项比较、次要终点区间和收益保留比例均不可按登记估计。 K5a 主机阶段在 RuntimeError('累计三方回移及逐稳定版回移均有未决差异；逐版首个冲突为 Linux 6.12.88，涉及 drivers/mmc/core/card.h, drivers/mmc/core/quirks.h, include/linux/mmc/card.h。没有可核验的完整 K′。') 处停止。新补丁级别的板上实际收益待测。[K4c 正式结果](47_k4c_results.md) · [K5a 主机审计](48_k5a_patch_update_prep.md)
+K4c 有效区块 2/10。有效区块不足，pipe 三项比较、次要终点区间和收益保留比例均不可按登记估计。K5a 在 6.12.120 的板级移植冲突处停止。可归属的无冲突路径中，有 108 个已训练的根函数受到直接编辑；仅凭源码变化无法推算过期样本权重或性能收益。新补丁级别的板上实际收益待测。[K4c 正式结果](47_k4c_results.md) · [K5a 主机审计](48_k5a_patch_update_prep.md)
 
 ## 更新规则草案（待 K5b 确认）
 
