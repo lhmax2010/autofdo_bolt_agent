@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-a3-20261204/code/board.py", line 326, in <module>
+    {'preflight':preflight,'measure':measure}[sys.argv[1]]()
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-a3-20261204/code/board.py", line 321, in measure
+    with_session(local,'A3-timing',stop_time,timed)
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-a3-20261204/code/board.py", line 184, in with_session
+    return func(session,lock)
+           ^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-a3-20261204/code/board.py", line 289, in timed
+    fingerprint=hash_verify(local,name)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-a3-20261204/code/board.py", line 243, in hash_verify
+    require(all(sha256(session_root/name/f)==digest for f,digest in verified['members'].items()),'block member SHA differs')
+  File "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/m6-pm-poc-20261203/m2b/workflow/afdo_wf/common.py", line 28, in require
+    raise GateError(message, reason, code)
+afdo_wf.common.GateError: block member SHA differs
