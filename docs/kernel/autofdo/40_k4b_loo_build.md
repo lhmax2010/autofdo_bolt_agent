@@ -58,7 +58,7 @@ repeat rpmbuild 退出 0，墙钟 7151.1 s，单元内存峰值 5.00 GiB。其�
 
 普通版 gzip zImage 14,960,552 B，额度 15,880,192 B。编译日志识别到 profile 警告旧版 0 条，本轮 0 条。过期或不匹配分别为 0 / 0 条。 [全部编译与 ABI 比较](evidence/40-k4b-resume/repeat/build-check.json)
 
-沿用 39 号报告锁定的 pipe 排名，两版用相同的 ELF/DWARF 查找规则。逐项记录带文件和声明行匹配的已发射 ELF 函数，替换后无匹配者记为未见独立正文。热和冷区由链接器边界符号确定。 [全部 50 函数和 ELF 节](evidence/40-k4b-resume/placement.json)
+沿用 39 号报告锁定的 pipe 排名，两版用相同的 ELF/DWARF 查找规则。逐项记录带文件和声明行匹配的已发射 ELF 函数，替换后无匹配者记为未见独立正文。热和冷区由链接器边界符号确定。按这套规则，全量版找到 46 个独立正文，LOO 找到 47 个。前 50 中，`kill_fasync` 和 `min_vruntime_cb_propagate` 从热区移到普通区，`psi_group_change` 从普通区移入热区，LOO 新找到 `pick_eevdf` 的独立热区正文。 [全部 50 函数和 ELF 节](evidence/40-k4b-resume/placement.json)
 
 | Pipe 降为温区的函数 | GCOV 放置 | LOO 放置 |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ repeat rpmbuild 退出 0，墙钟 7151.1 s，单元内存峰值 5.00 GiB。其�
 | .ARM.unwind_idx | 492,544 | 492,280 | -264 |
 | .debug_info | 217,506,540 | 217,487,580 | -18,960 |
 
-诊断使用冻结 Clang 与已核验的原编译 argv，对 192 个声明对象分别重放两套 profile。按每个根函数的声明编译单元正值 AppliedSamples 去重，GCOV 2142、LOO 2054。GCOV 独有 88、LOO 独有 0。GCOV 独有中 0 个仍有 LOO 根记录，说明差异包含消费变化。声明单元未能对齐 0 个函数，均另列原因。诊断警告中 GCOV / LOO 的过期或不匹配分别为 0 / 0 条。 [双向差异与 pipe 前 50 的逐项记录](evidence/40-k4b-resume/consumption.json)
+诊断使用冻结 Clang 与已核验的原编译 argv，对 192 个声明对象分别重放两套 profile。按每个根函数的声明编译单元正值 AppliedSamples 去重，GCOV 2142、LOO 2054。GCOV 独有 88、LOO 独有 0。这 88 个函数均属于留一时被剔除的根记录，声明编译单元全部对齐。pipe 前 50 个函数在两套 profile 下均有正值 AppliedSamples，且 50 个函数的消费样本权重均有变化。诊断警告中 GCOV / LOO 的过期或不匹配分别为 0 / 0 条。 [双向差异与 pipe 前 50 的逐项记录](evidence/40-k4b-resume/consumption.json)
 
 ## e 可复现性
 
