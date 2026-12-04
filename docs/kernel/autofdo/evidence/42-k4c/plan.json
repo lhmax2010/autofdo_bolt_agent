@@ -1,0 +1,153 @@
+{
+  "aggregation": "geometric mean",
+  "arms": {
+    "A": {
+      "build_id": "96766cfcbff8c33d83ca38152ad02f6a02dd44d4",
+      "bytes": 14965104,
+      "name": "K-BASE",
+      "path": "temp/kernel-afdo-k1/kbase/artifacts/arm-rpi4/arch/arm/boot/zImage",
+      "sha256": "e1751c8305ba06578ac2f2198a86f4456647660f488bcda67ccbadc4a3acefc8"
+    },
+    "B": {
+      "build_id": "f620ed046dcec1b10f2733ce10db9f715379433c",
+      "bytes": 14973432,
+      "name": "K-AFDO-GCOV",
+      "path": "temp/kernel-afdo-k0/k2c/gcov/artifacts/arm-rpi4/arch/arm/boot/zImage",
+      "sha256": "f0cbc05b553bb16df1d78e03716c3514a97c53c6bd154852280526923df6f464"
+    },
+    "C": {
+      "build_id": "83febdf98a0379f757dc8db17f4581127adc9913",
+      "bytes": 14960552,
+      "name": "K-AFDO-GCOV-LOO",
+      "path": "temp/kernel-afdo-k0/k4b/runs/first/home/rpmbuild/BUILD/rpi4-linux-kernel-6.12.80/build/arm-rpi4/arch/arm/boot/zImage",
+      "sha256": "af5895b6ea312b30bdb793cdb20ba4ce9548da19dd234004f7ec472599802e39"
+    }
+  },
+  "comparisons": [
+    [
+      "C",
+      "A"
+    ],
+    [
+      "B",
+      "A"
+    ],
+    [
+      "C",
+      "B"
+    ]
+  ],
+  "controlled_cpu": 3,
+  "epsilon": 0.01,
+  "execution_code_sha256": {
+    "analyze.py": "a4601d7bf762fc98374d1f010cdc30dcf18af4bfa629712e12ab282de7821a3b",
+    "board.py": "f3f559e0982b42874a4963f05f59b13952d8c452649c5cb63730a638f334e6ca",
+    "boot-afdo.sh": "84009d81ee0406db414024e09a5a0aadcf1ae5e412120f2b1a7bb99e20c1ee71",
+    "control.py": "0a9a587296b97d3280f9bb573f4474d7b97ebb0546f43317f7bfd5813b000fbf",
+    "controller.py": "d6881bffa54eebce0b951399b5a5e5a9c84c8ed945d5a808c0a3d1b02b8adce6",
+    "custody.py": "4fd4462dcd2d7e068893e4febd647361206129db290e106224bdd8ada349e1ca",
+    "evaluate-boot.py": "9ecf752b115b312d0e9d7fe612df48e4525e59a2750eeba268fe6e823117f660",
+    "fdt-compare.py": "487934d0ae0ab98d01be2be5494a67f3ee52daf0f0c135b255c1382bf5e879c8",
+    "host_priority.py": "8fcfc49e70da5b021aa790e6caa0964e9367df938d89b03c2004865be145d6c9",
+    "measure.sh": "27db7f01803a9933b2a18980036dd2aadbdeea90ea51d2696f6370193a46bbbe",
+    "platform_gate.py": "347304e1d1dec10ea5632f94065347aa1afaae648fbdb9814826895277bb0ae8",
+    "publication.py": "eca711358c490f6647b423fe87a2c0348d71ef5cde1ccacc0019a00ce6acb461",
+    "quiet.sh": "00ee250053edd8a40a31810cc59a92a1deb6bd2197af6cf658c56717b43ea997",
+    "run_formal.py": "c3f00e5e8a07c3cc7ea72ff46c3e2ef9d30ea88fee0055311c4d07f44ff5b8b6",
+    "smoke.sh": "97319d966f58b5f4fe880a0f3263bab3733cb4f787703fd52bd7d2f628c40053",
+    "study.py": "a1f48dfc68a9f8cff2d6fe4d726afa00d865b0f3c6ac17c6610e435d3a349ae6",
+    "task.py": "cc607006e7bc3dedc3852972eaefc44c05ecae453276ae19258556d32115bf3b",
+    "temp_check.py": "8942ec24961beff12959e2139e5ab4217d29336a4621d5f087c84d2c55ced15c"
+  },
+  "fixed_khz": 1500000,
+  "interval": "matched three-arm bootstrap indices and paired Student t",
+  "max_plat_median_mC": 58000,
+  "max_start_mC": 60000,
+  "max_window_C": 80,
+  "min_temp_window_s": 300,
+  "n": 10,
+  "order": [
+    [
+      "A",
+      "C",
+      "B"
+    ],
+    [
+      "B",
+      "A",
+      "C"
+    ],
+    [
+      "B",
+      "C",
+      "A"
+    ],
+    [
+      "A",
+      "C",
+      "B"
+    ],
+    [
+      "B",
+      "C",
+      "A"
+    ],
+    [
+      "B",
+      "A",
+      "C"
+    ],
+    [
+      "C",
+      "A",
+      "B"
+    ],
+    [
+      "C",
+      "B",
+      "A"
+    ],
+    [
+      "C",
+      "A",
+      "B"
+    ],
+    [
+      "A",
+      "B",
+      "C"
+    ]
+  ],
+  "original_boot_manifest_sha256": "ac91a6688360034535df673b92982f8827273d032485ca3135805a26c12ca9a7",
+  "p6_base_sha256": "335aa3c8bedb19833b70f3d4f3296cd372cb36042fce2ab86911d1e211a5b16d",
+  "p6_plat_sha256": "bdf9aee8be6eda431e16694f4724ecfe8d36e4961df4ab6a5ccbbc40de9a246a",
+  "primary": "pipe",
+  "quiet_below_pct": 2.91,
+  "quiet_consecutive_s": 30,
+  "repetitions": 20000,
+  "seed": 20261204,
+  "timed": 3,
+  "timing_definition_sha256": "d441229f9a2efba33b60836c2c403899e813d805c1e12054d0ac47d1e8250491",
+  "warmups": 1,
+  "window_amendment": {
+    "at": "2026-12-04T01:43:45.129-08:00",
+    "earliest_wall_clock_gate": null,
+    "prerequisites": [
+      "42 registration pushed and read back",
+      "M6 A3 terminal receipts",
+      "verified M6 board cleanup",
+      "RPi4 board lock free",
+      "PLAT read-only identity and SHA checks match"
+    ],
+    "prior_start": "2026-12-04T03:00:00-08:00",
+    "prior_wait_controller_held_board_lock": false
+  },
+  "workflow_stats_sha256": "66318a939e9eb8bca7b15ae6076133431290226d27a3f0682fe8b18ef3312887",
+  "workloads": [
+    "pipe",
+    "mmfault",
+    "tmpfs",
+    "syscall",
+    "tos"
+  ]
+}
