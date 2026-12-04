@@ -64,3 +64,7 @@
 | p6 | 保持只读，PLAT 73 项、共享 K-BASE 72 项的逐文件 SHA 全部匹配 |
 
 终态收据于 05:32:01.896 PST 先写主机。随后结束原持锁控制器，05:32:02.178 PST 确认 PID 3541418 的真实 flock 消失。恢复期间沿用同一次 PLAT 启动与同一把板锁。 [身份与终态](evidence/46-k4c/verified-terminal.json) · [FAT 与 p6 复核](evidence/46-k4c/plat-passed.json) · [交还收据](evidence/46-k4c/release.json)
+
+### PM 补充：p6 上的 K-GCOV 模块树
+
+保留 `/lib/modules/6.12.80-arm-rpi4-v7l-kgcov/` 供后续 GCOV 训练。31 号归档中的板端 `du` 读数为 **4,165,632 B**。主机归档含 **72 个普通文件**（其中 58 个为内核模块，普通文件内容共 3,326,634 B）、1 个符号链接和 48 个目录（含顶层）。本次在主机上逐项核对了 tar 中 72 个普通文件的 SHA-256，与 31 号板端读回清单全部相符。此次 inode 清理仅涉及 p3，p6 保持只读。 [31 号容量实测](31_k2b_kgcov_training.md) · [板端逐文件 SHA](evidence/31-k2b/host-recovered/kgcov-ro.sha256)
