@@ -1,0 +1,45 @@
+{
+  "reason": "Host worker bpm-run returned 1",
+  "workers": {
+    "bpm-run": {
+      "terminal": {
+        "exit_code": 1,
+        "signal": null,
+        "ended_at": "2026-12-08T10:35:40.374888+00:00",
+        "progress": {
+          "block": null,
+          "round": null,
+          "stage": "BPM-ALL host",
+          "provider": "/usr/lib/libecore.so.1.25.1",
+          "at": "2026-12-08T02:35:39.329107-08:00"
+        },
+        "systemd": {
+          "service_result": "exit-code",
+          "exit_code": "exited",
+          "exit_status": "1"
+        }
+      },
+      "last_log": "Traceback (most recent call last):\n  File \"/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e3-host-20261208/code/relink.py\", line 111, in <module>\n    a,b=sha(check/'linked.elf'),sha(ref/'linked.elf')\n     ^^^^^^\n  File \"/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e3-host-20261208/code/relink.py\", line 94, in main\n    original=published('arm-gates-host.json')\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e3-20261207/resume_host.py\", line 46, in coverage\n    if len(prefix)!=n or sum(z for _,z in prefix)!=size:raise ValueError('map prefix disagrees with BP verbose')\n                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: map prefix disagrees with BP verbose\n"
+    },
+    "steady-verified": {
+      "terminal": {
+        "exit_code": 0,
+        "signal": null,
+        "ended_at": "2026-12-08T10:36:33.954060+00:00",
+        "progress": {
+          "block": null,
+          "round": null,
+          "stage": "Waiting for host-gbs.lock held by the kernel build",
+          "at": "2026-12-08T02:33:47.235106-08:00"
+        },
+        "systemd": {
+          "service_result": "success",
+          "exit_code": "exited",
+          "exit_status": "0"
+        }
+      },
+      "last_log": ""
+    }
+  },
+  "board_accessed": false
+}
