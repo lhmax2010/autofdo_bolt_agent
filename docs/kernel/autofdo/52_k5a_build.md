@@ -12,3 +12,11 @@
 停止于 base-first。原因 RuntimeError('base-first failed; /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/kernel-afdo-k0/dec08-kernel-qemu923/work/builds/base-first/build.log')。缺少完整构建收据的项目保持未验证。
 
 [门禁读数](evidence/52-k5a-dec08-qemu923/admissions.jsonl) · [终态收据](evidence/52-k5a-dec08-qemu923/terminal.json)
+
+## 12 月 8 日复核首个致命错误
+
+使用冻结 QEMU 9.2.3 的 BASE 首轮运行 12,373.82 秒（3 小时 26 分 14 秒），rpmbuild 退出码 1。日志第 28,981 行首先报告 `unknown warning option '-Werror=missing-attributes'`，对应 `drivers/tizen-k5/logger.o`。第 28,992 行同一诊断对应 `proc-tsm.o`。前面的管道写端提前关闭等消息没有中止相应构建；后面的 make 与 RPM 错误是编译失败的传播结果。该轮没有产生可验收的镜像。
+
+两条实际 clang 命令同时包含内核的 `-Werror=unknown-warning-option` 和对象私有的 `-Wno-error=missing-attributes`。第二个参数来自十项驱动内建适配所带入的 `drivers/tizen-k5/Makefile` 第 12、17 行。Clang 22.1.8 不识别此 GCC 警告组，按前一个选项将诊断升级为错误。这是本地内建适配与冻结编译器的兼容问题。该轮已通过先前在 QEMU 5.2.0 出错的 perf 头文件生成步骤，BASE 没有使用 profile。日志未显示 6.12.81–87 稳定补丁或模拟器导致这两条诊断。[日志身份、报错行与实际对象参数](evidence/52-k5a-warning-diagnosis/cause.json)
+
+修复方案是在本地集成 Makefile 用 `CONFIG_CC_IS_GCC=y` 保护上述两个对象的 GCC 专用参数。保留全局警告策略、四项 logger 缓冲区宏、proc-tsm 的线程组统计宏、十项内建、冻结工具链及旧 profile。K4c 完成并交板后，先在冻结环境用原 argv 去掉这一个参数复核两个对象，再在新目录以同一修复树独立构建两臂及各自复现轮，重新执行尺寸、消费与 ABI 核对。此段只登记诊断和方案。

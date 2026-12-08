@@ -1,0 +1,56 @@
+{
+  "log": "temp/kernel-afdo-k0/dec08-kernel-qemu923/work/builds/base-first/build.log",
+  "sha256": "775afc79c683c03431bb2b2d5cac3aa9c722219c68d39f32e3821c84468c8944",
+  "rpmbuild": 1,
+  "wall_seconds": 12373.817336883998,
+  "diagnostics": [
+    {
+      "line": 28981,
+      "text": "error: unknown warning option '-Werror=missing-attributes' [-Werror,-Wunknown-warning-option]"
+    },
+    {
+      "line": 28992,
+      "text": "error: unknown warning option '-Werror=missing-attributes' [-Werror,-Wunknown-warning-option]"
+    },
+    {
+      "line": 29087,
+      "text": "error: Bad exit status from /var/tmp/rpm-tmp.ccSqqr (%build)"
+    }
+  ],
+  "compile_commands": [
+    {
+      "line": 28980,
+      "object": "drivers/tizen-k5/logger.o",
+      "flags": [
+        "-Werror=unknown-warning-option",
+        "-Wno-error=missing-attributes",
+        "-DLOGGER_MAIN_BUFFER_SIZE=256",
+        "-DLOGGER_EVENTS_BUFFER_SIZE=256",
+        "-DLOGGER_RADIO_BUFFER_SIZE=256",
+        "-DLOGGER_SYSTEM_BUFFER_SIZE=256"
+      ]
+    },
+    {
+      "line": 28991,
+      "object": "drivers/tizen-k5/proc-tsm.o",
+      "flags": [
+        "-Werror=unknown-warning-option",
+        "-Wno-error=missing-attributes",
+        "-DTHREAD_GROUP_CPUTIME_SUPPORT=1"
+      ]
+    }
+  ],
+  "makefile_sha256": "de6571ad501198a928b7e2146243d412f1b8c1e445c537e27a884ee7beee5bfe",
+  "makefile_lines": [
+    "# See commit 0b999ae3614d0 (\"Merge tag 'compiler-attributes-for-linus-v5.0-rc7'\"[..]) for rationale",
+    "CFLAGS_logger.o   += -Wno-error=missing-attributes \\",
+    "\t-DLOGGER_MAIN_BUFFER_SIZE=$(LOGGER_MAIN_BUFFER_SIZE) \\",
+    "\t-DLOGGER_EVENTS_BUFFER_SIZE=$(LOGGER_EVENTS_BUFFER_SIZE) \\",
+    "\t-DLOGGER_RADIO_BUFFER_SIZE=$(LOGGER_RADIO_BUFFER_SIZE) \\",
+    "\t-DLOGGER_SYSTEM_BUFFER_SIZE=$(LOGGER_SYSTEM_BUFFER_SIZE)",
+    "CFLAGS_proc-tsm.o += -Wno-error=missing-attributes \\",
+    "\t\t     -DTHREAD_GROUP_CPUTIME_SUPPORT=$(THREAD_GROUP_CPUTIME_SUPPORT)",
+    "CFLAGS_inform-reboot.o += -DTIZEN_INFORM_PATH=\"\\\"$(TIZEN_INFORM_PATH)\\\"\""
+  ],
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+}
