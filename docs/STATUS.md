@@ -1358,3 +1358,7 @@
 - RPi5 实机探测已闭合；运行 .config、BRBE 独立硬件能力、原始编译器/链接器和 -fPIC 开关仍未知。没有生成 BOLT/AutoFDO profile 或验证优化收益。
 - CodingSystem 业务指南、最终契约与实际实现的后续进展。
 - 旧历史写入没有完整 syscall 审计，边界检查无法证明工作区外遗留全集。
+
+## 2026-12-08 · 正式增强版 llvm-profgen 主机路径
+
+LLVM 22.1.8 工具迁移至 `/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/tools/llvm-profgen-enh-2e8895afce66/bin/llvm-profgen`，工具 SHA-256 为 `2e8895afce661b5fdc8cacab2b3323496fca51af7bd7b51c3753aa8328b7d0d5`。使用 `/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/GBS-ROOT-LLVM-X86/local/BUILD-ROOTS/scratch.x86_64.0/lib64/ld-linux-x86-64.so.2`，传入 `--library-path /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/tools/llvm-profgen-enh-2e8895afce66/lib64:/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/GBS-ROOT-LLVM-X86/local/BUILD-ROOTS/scratch.x86_64.0/lib64:/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/GBS-ROOT-LLVM-X86/local/BUILD-ROOTS/scratch.x86_64.0/usr/lib64`。新旧工具的版本输出及 `afdo-with-vtable.test` 转换结果逐字节一致。
