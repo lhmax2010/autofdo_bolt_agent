@@ -1,34 +1,26 @@
-# K4c 留一续跑结果
+# K4c 留一训练最终分析
 
-终态 **RECOVERY_REQUIRED**，有效区块 **6/10**。A 为 K-BASE，B 为全量 GCOV，C 为 GCOV-LOO。区块 1、2 沿用原 SHA，原不完整区块不计入。
+有效区块 **6/10**。本次终态 **STOP**。A 为 K-BASE，B 为全量 GCOV，C 为 GCOV-LOO。
 
-停止原因：RecoveryRequired('shared SDB listener is unavailable')
+第 1–6 区块逐字节匹配此前 GitHub 读回的 SHA。第 7 区块首次尝试与 glibc_optimization 的构建重叠，第二次只等待主机构建锁。两次尝试均未计入。续跑继承连续一次重叠的计数。区块顺序与统计规则见 [42 号登记](42_k4c_registration.md)。
 
-交还状态：RecoveryRequired('interrupted board state or archives could not be reconciled')
+恢复控制器在 2026-12-07T23:48:56.915-08:00 核对共享 SDB。server PID 11788，进程启动时间 Mon Dec  7 23:47:00 2026（PST），本次执行 start-server 次数 0。定向连接 RPi4 后的设备列表如下。
 
-续跑第 3 区块开始于 2026-12-07T19:55:32.359-08:00，距接受第 2 区块 84.85 小时。
+```text
+List of devices attached
+192.168.108.26:26101	device    	rpi4
+```
 
-有效区块数不足，三项 pipe 对比、次要终点区间及收益保留比例均未判定。
+停止原因 Stop('boot acceptance failed: /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/kernel-afdo-k0/k4c-resume51-pm/formal/block-07/attempt-03/C')。交还结果 None。
 
-admission：PLAT 395733b9c917cb98309b39cc3ec379c03ac36b3f，boot-id deb2950b-1c4f-4039-92a2-693f3041accd，UID 5001，governor ['schedutil']，perf_event_paranoid=2，tryboot=0，原文件 413 项、FAT 418 项、只读 p6 模块清单 73 + 72 项通过。
+恢复后的 PLAT通过核对，build-id `395733b9c917cb98309b39cc3ec379c03ac36b3f`，boot-id `aec11915-18fe-4a47-9ba4-fa3d021adb36`，UID 5001，perf_event_paranoid=2，governor=schedutil，tryboot=0。cmdline、413 个原有启动文件、完整 FAT 清单（418 项）及只读 p6 两套模块清单（73 和 72 项）一致。
 
-作废尝试
-- formal/block-07/attempt-01 — host_build_overlap
+交还时的 PLAT通过核对，build-id `395733b9c917cb98309b39cc3ec379c03ac36b3f`，boot-id `16ac1f60-d40a-484e-be7d-4c17ecd97c73`，UID 5001，perf_event_paranoid=2，governor=schedutil，tryboot=0。cmdline、413 个原有启动文件、完整 FAT 清单（418 项）及只读 p6 两套模块清单（73 和 72 项）一致。
 
-formal/block-07/attempt-01 的主机重叠进程来自 /home/linhao/Toolchain/development/glibc_optimization。
+板锁释放于 2026-12-08T00:02:21.584-08:00。
 
-[重叠进程、观察时段与命令行](evidence/51-k4c/overlap-sources.json)
+三项 pipe 对比、次要终点与收益保留比例尚无完整登记样本。
 
-主机重启后的核对时间 2026-12-07T23:38:16.459-08:00，板端 TCP 探测返回 0（0 表示可达），共享 SDB 的 26099 监听缺失。 此次接管时已接受 6 个区块。
+本次产生 9 份板端归档，其中 SHA 已核对 9 份，确认已清理板端副本 9 份。
 
-本轮归档 57 份，SHA 验证 57 份，已确认删除板端归档副本 57 份。
-
-[登记](42_k4c_registration.md) · [归档索引](evidence/51-k4c/receipt-index.json) · [终态](evidence/51-k4c/terminal.json)
-
-## PM 裁定后的恢复与续跑
-
-2026-12-07T23:50:39.636-08:00 已按 42 号登记完成普通重启和 PLAT 终态核对，解除上述 RECOVERY_REQUIRED。SDB server 于 Mon Dec  7 23:47:00 2026 PST 启动，PID 11788；本任务复用了已有监听，start-server 执行 0 次。定向连接后 `sdb devices` 的原始输出见收据。
-
-PLAT build-id 为 395733b9c917cb98309b39cc3ec379c03ac36b3f，本次 boot-id 为 aec11915-18fe-4a47-9ba4-fa3d021adb36，原始 cmdline、schedutil、perf_event_paranoid=2、tryboot=0、root off、UID 5001 均已核对。FAT 418 项（含 413 项原文件）和 p6 两套模块 SHA 完全匹配。保留前 6 区块，从第 7 区块按 C、A、B 的原锁定顺序恢复；第 7 区块第一次构建重叠继续计入连续作废计数。控制器持板锁执行后续区块。正式统计待 10 个有效区块齐备。
-
-[服务端与设备](evidence/51-k4c-pm-recovery/sdb-server.json) · [sdb devices 原文](evidence/51-k4c-pm-recovery/devices.stdout) · [PLAT 核验](evidence/51-k4c-pm-recovery/passed.json)
+[本次终态](evidence/51-k4c-pm/terminal.json) · [本次收据索引](evidence/51-k4c-pm/archives.json) · [上次中断收据](evidence/51-k4c/terminal.json)
