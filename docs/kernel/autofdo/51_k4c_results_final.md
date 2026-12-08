@@ -24,3 +24,9 @@ List of devices attached
 本次产生 9 份板端归档，其中 SHA 已核对 9 份，确认已清理板端副本 9 份。
 
 [本次终态](evidence/51-k4c-pm/terminal.json) · [本次收据索引](evidence/51-k4c-pm/archives.json) · [上次中断收据](evidence/51-k4c/terminal.json)
+
+## 第 7 区块 LOO 首臂的主机验收
+
+该臂在 58.14 秒取得新会话并完成板端快照回拉。主机验收程序限时 120 秒，返回码 124，当时未产生 direct-summary，计时没有开始。该次共享锁覆盖 199.0 秒，21 次主机构建检查的 build_seen 为 False。它与此前 glibc 构建重叠作废的尝试分别记录。
+
+按同一程序离线重读原始快照。模块身份匹配 10/10，现场快照的 build-id 为 83febdf98a0379f757dc8db17f4581127adc9913，problems 为 []。 规范化 FDT 相等为 True。 离线复读不补计已结束的区块。主机读盘观测与超时收据已归档。[在线验收](evidence/51-k4c-pm-diagnostics/live-evaluate.json) · [诊断索引](evidence/51-k4c-pm-diagnostics/index.json)。
