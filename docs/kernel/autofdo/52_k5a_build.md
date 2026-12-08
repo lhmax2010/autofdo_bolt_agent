@@ -18,3 +18,7 @@
 实测 .config、最终内建状态、镜像上限、AppliedSamples 和未应用权重分类、pipe 前 50 的链接位置及两轮复现，以构建完成收据为准。当前没有完成两臂验收。
 
 最近一次资源等待记录的 /home 可用空间为 39.28 GiB，新构建门限为 60 GiB。
+
+## 构建前的配置展开
+
+用冻结的 conf 单独运行 olddefconfig。旧输入先逐字节重现 K4b 配置，再展开新的两臂输入。新配置逐字节一致，SHA-256 为 ac020bd03703952f457e818502b8378fe697da5cf654ca0613aeb9eb416b4ce1，四个无线/蓝牙选项和 Tizen 内建组选项均为 y。此检查确认配置展开；十项功能的最终链接和启动仍须单独验收。[配置与差异](evidence/52-k5a-preview/olddefconfig.diff) · [收据](evidence/52-k5a-preview/receipt.json)
