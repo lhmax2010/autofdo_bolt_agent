@@ -1,0 +1,23 @@
+diff --git a/drivers/tizen-k5/Makefile b/drivers/tizen-k5/Makefile
+index 2a2aecf3d361..a2b066b70c9c 100644
+--- a/drivers/tizen-k5/Makefile
++++ b/drivers/tizen-k5/Makefile
+@@ -9,12 +9,16 @@ THREAD_GROUP_CPUTIME_SUPPORT := 1
+ TIZEN_INFORM_PATH ?= "/mnt/inform/reboot-param.bin"
+ 
+ # See commit 0b999ae3614d0 ("Merge tag 'compiler-attributes-for-linus-v5.0-rc7'"[..]) for rationale
+-CFLAGS_logger.o   += -Wno-error=missing-attributes \
++ifeq ($(CONFIG_CC_IS_GCC),y)
++CFLAGS_logger.o += -Wno-error=missing-attributes
++CFLAGS_proc-tsm.o += -Wno-error=missing-attributes
++endif
++CFLAGS_logger.o   += \
+ 	-DLOGGER_MAIN_BUFFER_SIZE=$(LOGGER_MAIN_BUFFER_SIZE) \
+ 	-DLOGGER_EVENTS_BUFFER_SIZE=$(LOGGER_EVENTS_BUFFER_SIZE) \
+ 	-DLOGGER_RADIO_BUFFER_SIZE=$(LOGGER_RADIO_BUFFER_SIZE) \
+ 	-DLOGGER_SYSTEM_BUFFER_SIZE=$(LOGGER_SYSTEM_BUFFER_SIZE)
+-CFLAGS_proc-tsm.o += -Wno-error=missing-attributes \
++CFLAGS_proc-tsm.o += \
+ 		     -DTHREAD_GROUP_CPUTIME_SUPPORT=$(THREAD_GROUP_CPUTIME_SUPPORT)
+ CFLAGS_inform-reboot.o += -DTIZEN_INFORM_PATH="\"$(TIZEN_INFORM_PATH)\""
+ 

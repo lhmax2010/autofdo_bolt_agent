@@ -20,3 +20,7 @@
 两条实际 clang 命令同时包含内核的 `-Werror=unknown-warning-option` 和对象私有的 `-Wno-error=missing-attributes`。第二个参数来自十项驱动内建适配所带入的 `drivers/tizen-k5/Makefile` 第 12、17 行。Clang 22.1.8 不识别此 GCC 警告组，按前一个选项将诊断升级为错误。这是本地内建适配与冻结编译器的兼容问题。该轮已通过先前在 QEMU 5.2.0 出错的 perf 头文件生成步骤，BASE 没有使用 profile。日志未显示 6.12.81–87 稳定补丁或模拟器导致这两条诊断。[日志身份、报错行与实际对象参数](evidence/52-k5a-warning-diagnosis/cause.json)
 
 修复方案是在本地集成 Makefile 用 `CONFIG_CC_IS_GCC=y` 保护上述两个对象的 GCC 专用参数。保留全局警告策略、四项 logger 缓冲区宏、proc-tsm 的线程组统计宏、十项内建、冻结工具链及旧 profile。K4c 完成并交板后，先在冻结环境用原 argv 去掉这一个参数复核两个对象，再在新目录以同一修复树独立构建两臂及各自复现轮，重新执行尺寸、消费与 ABI 核对。此段只登记诊断和方案。
+
+## 夜间两臂共用的兼容补丁与对象验证
+
+驱动 Makefile 的 GCC 条件补丁 SHA-256 为 `40452de19ce6f2616804be213209609be8b667d9f9ea0cc770aaa1532129f358`。两条原编译命令在相同的 Clang 22.1.8 冻结环境中各去掉该对象的 GCC 专用选项，保留全局警告策略、日志缓冲区和线程组宏。logger.o 和 proc-tsm.o 均返回 0。完整内核、消费和复现尚待四轮构建。 [补丁](evidence/52-k5a-night-probes/gcc-warning.patch) · [两条 argv 和目标文件 SHA](evidence/52-k5a-night-probes/targeted-object-check.json)
