@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "systemd-run",
+    "--user",
+    "--quiet",
+    "--wait",
+    "--pipe",
+    "--collect",
+    "--unit=afdo-registered-accept-4700e2baa7a04ecd9a23761ceacfbbe7",
+    "--property=Nice=0",
+    "--property=IOSchedulingClass=best-effort",
+    "--property=IOSchedulingPriority=4",
+    "--property=MemoryMax=6G",
+    "--property=MemorySwapMax=0",
+    "--setenv=K1E_SESSION=/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/kernel-afdo-k0/dec08-kernel/accept-replay",
+    "--setenv=EXPECTED_BUILD_ID=83febdf98a0379f757dc8db17f4581127adc9913",
+    "--setenv=K1F_FDT_MODE=strict",
+    "--setenv=PYTHONDONTWRITEBYTECODE=1",
+    "/usr/bin/timeout",
+    "--kill-after=5s",
+    "600s",
+    "/usr/bin/python3",
+    "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/kernel-afdo-k0/k4c-dec08-pending/host_accept.py",
+    "/usr/bin/python3",
+    "/home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/kernel-afdo-k0/k4c-dec08-pending/evaluate-boot.py",
+    "direct"
+  ],
+  "start": 1796725308.644264,
+  "end": 1796725309.462201,
+  "returncode": 0
+}
