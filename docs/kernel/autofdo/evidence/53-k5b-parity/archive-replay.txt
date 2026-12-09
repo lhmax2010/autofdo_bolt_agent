@@ -1,0 +1,64 @@
+BEGIN registered
+CHECK registered rc=0
+BEGIN dm_bow
+bow              v1.2.0
+CHECK dm_bow rc=0
+BEGIN extcon
+bow              v1.2.0
+c0fe9cc4 t fixed_usb_extcon_init
+CHECK extcon rc=0
+BEGIN inform
+/mnt/inform /dev/mmcblk0p9 ext4 rw,relatime
+c2442e7c t inform_reboot_init
+c0fe9d9c t inform_reboot_notifier
+CHECK inform rc=0
+BEGIN tsm
+bow              v1.2.0
+c2443180 t stability_monitor_init
+CHECK tsm rc=0
+BEGIN logger
+crw-rw--w- 1 log log 10, 261 Jan  1  1970 /dev/log_main
+E/AMD     (  408): request_manager.cc: DispatchRequest(313) > dispatch_cb fail|cmd=APP_GET_STATUS:40
+DLOG_EXIT=0
+CHECK logger rc=0
+BEGIN kdbus
+[    1.256635] kdbus: initialized
+method return time=1796826906.781500 sender=org.freedesktop.DBus -> destination=(null destination) serial=0 reply_serial=2
+      string "org.tizen.account.manager"
+DBUS_EXIT=0
+CHECK kdbus rc=0
+BEGIN brcmutil
+c0d11824 T brcmu_pkt_buf_free_skb
+[    1.548930] brcmfmac: F1 signature read @0x18000000=0x15264345
+CHECK brcmutil rc=0
+BEGIN wifi
+[    1.553073] brcmfmac: brcmf_fw_alloc_request: using brcm/brcmfmac43455-sdio for chip BCM4345/6
+[    1.553328] brcmfmac mmc1:0001:1: Direct firmware load for brcm/brcmfmac43455-sdio.raspberrypi,4-model-b.bin failed with error -2
+[    1.553382] brcmfmac mmc1:0001:1: Direct firmware load for brcm/brcmfmac43455-sdio.bin failed with error -2
+[    2.554993] brcmfmac: brcmf_sdio_htclk: HT Avail timeout (1000000): clkctl 0x50
+KNOWN_DEVIATION wifi_phy firmware ENOENT and SDIO timeout also seen on PLAT
+CHECK wifi rc=0
+BEGIN uart
+[    1.213880] Bluetooth: HCI UART protocol Broadcom registered
+[    1.646215] Bluetooth: hci0: BCM: chip id 107
+CHECK uart rc=0
+BEGIN btbcm
+[    1.648454] Bluetooth: hci0: BCM4345C0
+[    1.648640] Bluetooth: hci0: BCM: firmware Patch file not found, tried:
+KNOWN_DEVIATION bluetooth_patch BCM4345C0 enumerated before rootfs firmware was available
+CHECK btbcm rc=0
+BEGIN network
+2: eth0    inet 192.168.108.26/24 brd 192.168.108.255 scope global eth0\       valid_lft forever preferred_lft forever
+ActiveState=active
+CHECK network rc=0
+BEGIN storage
+/ /dev/mmcblk0p2 ext4 ro,relatime
+/opt /dev/mmcblk0p3 ext4 rw,relatime
+/usr/lib/modules /dev/mmcblk0p6 ext4 ro,relatime
+CHECK storage rc=0
+BEGIN measurement
+[    1.255442] hw perfevents: enabled with armv8_cortex_a72 PMU driver, 7 (8000003f) counters available
+[    0.064946] clocksource: Switched to clocksource arch_sys_counter
+CHECK measurement rc=0
+REMOTE_BASH_RC=0
+K5_BUILTINS_OK
