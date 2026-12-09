@@ -1,0 +1,71 @@
+-- Testing: 1 tests, 1 workers --
+FAIL: lld-bp :: ELF/arm-bp-mapping-symbol.s (1 of 1)
+******************** TEST 'lld-bp :: ELF/arm-bp-mapping-symbol.s' FAILED ********************
+Exit Code: 1
+
+Command Output (stdout):
+--
+# RUN: at line 2
+rm -rf /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/Output/arm-bp-mapping-symbol.s.tmp && split-file /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/arm-bp-mapping-symbol.s /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/Output/arm-bp-mapping-symbol.s.tmp && cd /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/Output/arm-bp-mapping-symbol.s.tmp
+# executed command: rm -rf /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/Output/arm-bp-mapping-symbol.s.tmp
+# executed command: split-file /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/arm-bp-mapping-symbol.s /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/Output/arm-bp-mapping-symbol.s.tmp
+# executed command: cd /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/Output/arm-bp-mapping-symbol.s.tmp
+# RUN: at line 3
+llvm-mc -filetype=obj -triple=thumbv7-linux-gnueabi input.s -o input.o
+# executed command: llvm-mc -filetype=obj -triple=thumbv7-linux-gnueabi input.s -o input.o
+# RUN: at line 4
+llvm-profdata merge trace.txt -o trace.profdata
+# executed command: llvm-profdata merge trace.txt -o trace.profdata
+# RUN: at line 5
+ld.lld input.o -e 0 --irpgo-profile=trace.profdata --bp-startup-sort=function --verbose-bp-section-orderer -o out 2>&1 | FileCheck /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/arm-bp-mapping-symbol.s --check-prefix=BP
+# executed command: ld.lld input.o -e 0 --irpgo-profile=trace.profdata --bp-startup-sort=function --verbose-bp-section-orderer -o out
+# executed command: FileCheck /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/arm-bp-mapping-symbol.s --check-prefix=BP
+# .---command stderr------------
+# | /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/arm-bp-mapping-symbol.s:10:7: error: BP: expected string not found in input
+# | # BP: Functions for startup: 1 (2 bytes)
+# |       ^
+# | <stdin>:1:1: note: scanning from here
+# | Ordered 0 sections (0 bytes) using balanced partitioning:
+# | ^
+# | <stdin>:2:2: note: possible intended match here
+# |  Functions for startup: 0 (0 bytes)
+# |  ^
+# | 
+# | Input file: <stdin>
+# | Check file: /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/efl-e4-20261208/tests-old/ELF/arm-bp-mapping-symbol.s
+# | 
+# | -dump-input=help explains the following input dump.
+# | 
+# | Input was:
+# | <<<<<<
+# |             1: Ordered 0 sections (0 bytes) using balanced partitioning: 
+# | check:10'0     X~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ error: no match found
+# |             2:  Functions for startup: 0 (0 bytes) 
+# | check:10'0     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# | check:10'1      ?                                   possible intended match
+# |             3:  Functions for compression: 0 (0 bytes) 
+# | check:10'0     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# |             4:  Duplicate functions: 0 (0 bytes) 
+# | check:10'0     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# |             5:  Data for compression: 0 (0 bytes) 
+# | check:10'0     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# |             6:  Duplicate data: 0 (0 bytes) 
+# | check:10'0     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# |             7: Total area under the page fault curve: 0.000000e+00 
+# | check:10'0     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# | >>>>>>
+# `-----------------------------
+# error: command failed with exit status: 1
+
+--
+
+********************
+********************
+Failed Tests (1):
+  lld-bp :: ELF/arm-bp-mapping-symbol.s
+
+
+Testing Time: 0.04s
+
+Total Discovered Tests: 1
+  Failed: 1 (100.00%)

@@ -1,0 +1,138 @@
+From c8d95afdd634051b819cf9bf2d8af5b74d4ce419 Mon Sep 17 00:00:00 2001
+From: liushanshan <ss0217.liu@samsung.com>
+Date: Tue, 8 Dec 2026 19:45:15 -0800
+Subject: [PATCH] [lld][ELF] Prefer a profileable symbol over ARM mapping
+ symbols in BP
+
+ARM and AArch64 objects can put a local mapping symbol before a function or data object in the same section. Recording only the first symbol then hides the name used by temporal profiles from balanced partitioning.
+
+Preserve the first-seen section order and the original representative if no function or object follows the mapping symbol. Populate the profile-name index after selecting representatives.
+
+Add an ARM Thumb lit test with two local functions in separate sections. Without the change the unprofiled function stays first. With the change the temporal trace places the profiled function first.
+---
+ lld/ELF/BPSectionOrderer.cpp         | 41 +++++++++++++++++++++----
+ lld/test/ELF/arm-bp-mapping-symbol.s | 45 ++++++++++++++++++++++++++++
+ 2 files changed, 80 insertions(+), 6 deletions(-)
+ create mode 100644 lld/test/ELF/arm-bp-mapping-symbol.s
+
+diff --git a/lld/ELF/BPSectionOrderer.cpp b/lld/ELF/BPSectionOrderer.cpp
+index 38f15b9..4376779 100644
+--- a/lld/ELF/BPSectionOrderer.cpp
++++ b/lld/ELF/BPSectionOrderer.cpp
+@@ -71,6 +71,29 @@ DenseMap<const InputSectionBase *, int> elf::runBalancedPartitioning(
+   DenseMap<CachedHashStringRef, std::set<unsigned>> rootSymbolToSectionIdxs;
+   BPOrdererELF orderer;
+ 
++  // A local ARM mapping symbol describes how to decode bytes, not the
++  // identity used by a temporal profile. Retain it as a fallback for
++  // sections without a function or object symbol.
++  auto isMappingSymbol = [&](const Defined &sym) {
++    if (!sym.isLocal() || sym.type != ELF::STT_NOTYPE)
++      return false;
++    StringRef name = sym.getName();
++    switch (ctx.arg.emachine) {
++    case ELF::EM_ARM:
++      if (!name.consume_front("$a") && !name.consume_front("$t") &&
++          !name.consume_front("$d"))
++        return false;
++      break;
++    case ELF::EM_AARCH64:
++      if (!name.consume_front("$x") && !name.consume_front("$d"))
++        return false;
++      break;
++    default:
++      return false;
++    }
++    return name.empty() || name.starts_with(".");
++  };
++
+   auto addSection = [&](Symbol &sym) {
+     auto *d = dyn_cast<Defined>(&sym);
+     if (!d)
+@@ -80,13 +103,14 @@ DenseMap<const InputSectionBase *, int> elf::runBalancedPartitioning(
+     // Skipping ICF folded sections reduces duplicate detection work in
+     // BPSectionOrderer.
+     if (sym.isSection() || !sec || sec->size == 0 || !sec->isLive() ||
+-        sec->repl != sec || !sec->content().data() ||
+-        !orderer.secToSym.try_emplace(sec, d).second)
++        sec->repl != sec || !sec->content().data())
+       return;
+-    rootSymbolToSectionIdxs[CachedHashStringRef(
+-                                lld::utils::getRootSymbol(sym.getName()))]
+-        .insert(sections.size());
+-    sections.emplace_back(sec);
++    auto [it, inserted] = orderer.secToSym.try_emplace(sec, d);
++    if (inserted)
++      sections.emplace_back(sec);
++    else if ((d->type == ELF::STT_FUNC || d->type == ELF::STT_OBJECT) &&
++             isMappingSymbol(*it->second))
++      it->second = d;
+   };
+ 
+   for (Symbol *sym : ctx.symtab->getSymbols())
+@@ -94,6 +118,11 @@ DenseMap<const InputSectionBase *, int> elf::runBalancedPartitioning(
+   for (ELFFileBase *file : ctx.objectFiles)
+     for (Symbol *sym : file->getLocalSymbols())
+       addSection(*sym);
++  for (auto [idx, sec] : llvm::enumerate(sections)) {
++    StringRef name = orderer.secToSym.lookup(sec)->getName();
++    rootSymbolToSectionIdxs[CachedHashStringRef(lld::utils::getRootSymbol(name))]
++        .insert(idx);
++  }
+   return orderer.computeOrder(profilePath, forFunctionCompression,
+                               forDataCompression,
+                               compressionSortStartupFunctions, verbose,
+diff --git a/lld/test/ELF/arm-bp-mapping-symbol.s b/lld/test/ELF/arm-bp-mapping-symbol.s
+new file mode 100644
+index 0000000..760f97b
+--- /dev/null
++++ b/lld/test/ELF/arm-bp-mapping-symbol.s
+@@ -0,0 +1,45 @@
++# REQUIRES: arm
++# RUN: rm -rf %t && split-file %s %t && cd %t
++# RUN: llvm-mc -filetype=obj -triple=thumbv7-linux-gnueabi input.s -o input.o
++# RUN: llvm-profdata merge trace.txt -o trace.profdata
++# RUN: ld.lld input.o -e 0 --irpgo-profile=trace.profdata --bp-startup-sort=function --verbose-bp-section-orderer -o out 2>&1 | FileCheck %s --check-prefix=BP
++# RUN: llvm-nm -n out | FileCheck %s
++
++## The mapping symbol at the start of each input section precedes its local
++## function in the symbol table. Only hot appears in the temporal trace.
++# BP: Functions for startup: 1 (2 bytes)
++# CHECK:      t hot
++# CHECK:      t cold
++
++#--- input.s
++.syntax unified
++.thumb
++
++.section .text.cold,"ax",%progbits
++$t.cold:
++.type cold,%function
++.thumb_func
++cold:
++  bx lr
++.size cold, .-cold
++
++.section .text.hot,"ax",%progbits
++$t.hot:
++.type hot,%function
++.thumb_func
++hot:
++  bx lr
++.size hot, .-hot
++
++#--- trace.txt
++:ir
++:temporal_prof_traces
++1
++1
++1
++hot
++
++hot
++1234
++1
++1
+-- 
+2.43.0
+
