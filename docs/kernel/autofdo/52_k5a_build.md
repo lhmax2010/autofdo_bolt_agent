@@ -47,6 +47,14 @@ afdo-repeat：zImage 15,215,056 B，build-id `2883bd27d91e134b30e5f396247ff91891
 
 两臂普通版 .config 逐字节相同。每一轮的 vmlinux、zImage、配置和 Module.symvers 已与其封存 SHA 核对。
 
-正在逐对象读取采样优化记录，K5a 尚待消费审计。
+**K5a 通过**。与旧版 2,142 个相同统计口径的函数比较，本次 AppliedSamples 为正的函数有 2,142 个；扫过所有对象得到 2,142 个。相对旧口径，新增 0 个，少 0 个。输入行权重 62,571,612,853，无正值 remark 的权重 22,890,363,606（36.583%）。该比例以诊断覆盖衡量，无法把每一行唯一归因于优化器丢弃。
+
+| 未匹配原因 | 行权重 |
+|---|---:|
+| unattributed_no_positive_remark | 21,416,981,502 |
+| no_out_of_line_symbol_including_possible_inline_or_rename | 1,431,940,075 |
+| changed_source_at_original_offset | 41,442,029 |
+
+[pipe 前 50 逐函数放置](evidence/52-k5a-evening/top50.json) · [消费诊断与函数差集](evidence/52-k5a-evening/consumption.json)
 
 [工具身份](evidence/52-k5a-evening/symbolizer.json)
