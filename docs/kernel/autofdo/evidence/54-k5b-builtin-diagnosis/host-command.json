@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "sdb",
+    "-s",
+    "192.168.108.26:26101",
+    "shell",
+    "bash -o pipefail -c '(set -eu\ntest -z \"$(cat /proc/modules)\"\ntest -c /dev/log_main\ntest -e /proc/tsm\ntest -d /sys/devices/platform/extcon_usb_fixed || test -n \"$(find /sys/class/extcon -iname '\"'\"'extcon*'\"'\"' -mindepth 1 -maxdepth 1 -print -quit)\"\ndmsetup targets | grep -E '\"'\"'^bow[[:space:]]'\"'\"'\ntest -n \"$(ls -A /sys/class/ieee80211)\"\ntest -n \"$(ls -A /sys/class/bluetooth)\"\nfor s in inform_reboot_init fixed_usb_extcon_init dm_bow_init stability_monitor_init kdbus_init; do grep -Eq \"[[:space:]]${s}$\" /proc/kallsyms; done\necho K5_BUILTINS_OK) | tee /opt/afdo_agent/k1f-1/boots/k4cr47-k5b-first-b-1/direct/builtin-interfaces'"
+  ],
+  "start": 1796826896.6851363,
+  "end": 1796826896.9199278,
+  "returncode": 0
+}

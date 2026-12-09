@@ -1,0 +1,33 @@
+{
+  "archive_sha256": "3c23e522efb2c22c4efa599e9be643e7f4167e972eacd33222787fa46ddbd3e2",
+  "verified_files": 33,
+  "host_stdout_sha256": "edcf8d34f465815ea3ca2bea11d3eaf58e03de8d5b92df54842ae72209f62e0c",
+  "board_stdout_sha256": "37d514fbbaa169f5e2bfca102fc5a56f07c9f771bac6644f1802be7005536e90",
+  "host_sdb_rc": 0,
+  "probe_steps": [
+    "set -eu",
+    "test -z \"$(cat /proc/modules)\"",
+    "test -c /dev/log_main",
+    "test -e /proc/tsm",
+    "test -d /sys/devices/platform/extcon_usb_fixed || test -n \"$(find /sys/class/extcon -iname 'extcon*' -mindepth 1 -maxdepth 1 -print -quit)\"",
+    "dmsetup targets | grep -E '^bow[[:space:]]'",
+    "test -n \"$(ls -A /sys/class/ieee80211)\"",
+    "test -n \"$(ls -A /sys/class/bluetooth)\"",
+    "for s in inform_reboot_init fixed_usb_extcon_init dm_bow_init stability_monitor_init kdbus_init; do grep -Eq \"[[:space:]]${s}$\" /proc/kallsyms; done",
+    "echo K5_BUILTINS_OK"
+  ],
+  "offline_suffix_controls": {
+    "empty_phy": {
+      "bash_rc": 1,
+      "stdout_sha256": "37d514fbbaa169f5e2bfca102fc5a56f07c9f771bac6644f1802be7005536e90"
+    },
+    "empty_bluetooth": {
+      "bash_rc": 1,
+      "stdout_sha256": "37d514fbbaa169f5e2bfca102fc5a56f07c9f771bac6644f1802be7005536e90"
+    },
+    "missing_symbol": {
+      "bash_rc": 1,
+      "stdout_sha256": "37d514fbbaa169f5e2bfca102fc5a56f07c9f771bac6644f1802be7005536e90"
+    }
+  }
+}
