@@ -28,3 +28,25 @@
 主机清理收据记录 12 月 8 日 01:02:04 PST 已删除 temp/llvm-profgen-enh/build。旧包装器继续调用该树下的 bin/llvm-symbolizer，审计返回 127。冻结发布根已有 LLVM 22.1.8 可执行文件，SHA-256 为 `b744c4b850167b488b20cc6d21f7f340d481ffcc18c85b327020a711e0b01580`。控制器将在独占锁和 I/O 门禁通过后先以旧内核校验符号化结果，再复用现有四轮产物审计。
 
 [清理原文、替代工具路径与四轮产物身份](evidence/52-k5a-evening-diagnosis/provenance.json)
+
+## 12 月 8 日晚　审计续做
+
+沿用四轮普通内核的封存产物。主机审计重放编译器的采样诊断，输出写入独立临时目录。
+
+旧包装器使用的开发构建树于 2026-12-08T01:02:04-08:00 被主机清理。旧目标 bin/llvm-symbolizer 已缺失；返回码 127 发生在主机符号化。冻结发布工具为 /home/linhao/Toolchain/development/llvm_autofdo_bolt_agent/temp/GBS-ROOT-LLVM-RELEASE-20261114c/local/BUILD-ROOTS/scratch.x86_64.0/usr/bin/llvm-symbolizer，SHA-256 为 `b744c4b850167b488b20cc6d21f7f340d481ffcc18c85b327020a711e0b01580`。
+
+旧 K-AFDO-GCOV 的 50 个函数与上次审计逐项一致（按源码文件和声明行筛选，含地址、大小、输出节与冷热区）。已原子更新本地包装器。
+
+base-first：zImage 15,203,424 B，build-id `6a0d6aea0381ec03678ae0d1ec00c22462e11292`，各臂两轮相同。
+
+afdo-first：zImage 15,215,056 B，build-id `2883bd27d91e134b30e5f396247ff91891d70e27`，各臂两轮相同。
+
+base-repeat：zImage 15,203,424 B，build-id `6a0d6aea0381ec03678ae0d1ec00c22462e11292`，各臂两轮相同。
+
+afdo-repeat：zImage 15,215,056 B，build-id `2883bd27d91e134b30e5f396247ff91891d70e27`，各臂两轮相同。
+
+两臂普通版 .config 逐字节相同。每一轮的 vmlinux、zImage、配置和 Module.symvers 已与其封存 SHA 核对。
+
+正在逐对象读取采样优化记录，K5a 尚待消费审计。
+
+[工具身份](evidence/52-k5a-evening/symbolizer.json)
