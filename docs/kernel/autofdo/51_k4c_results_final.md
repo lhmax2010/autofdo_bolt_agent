@@ -21,3 +21,18 @@
 - formal/block-08/attempt-01，采样时段 2026-12-09T05:31:38.945590+00:00 至 2026-12-09T05:32:40.021413+00:00（UTC）。进程工作目录 /home/linhao/lss/gerrit-check/review-363417/dec08-src，命令摘录 /usr/bin/gbs build、/usr/bin/perl /usr/bin/depanneur --arch=aarch64 --threads=6 --spec=team-application.spec、/usr/bin/perl /usr/bin/depanneur --arch=armv7l --threads=6 --spec=team-application.spec。
 
 [进程、时间和主机原始 argv 收据 SHA](evidence/51-k4c-restored/host-overlap.json)
+
+## 12 月 8 日 23:47 PST　定向连接恢复，PLAT 复核停在 boot-id
+
+22:49:22 PST，第 8 区块第二次尝试在 C 臂切换前读取身份失败。预检与随后交还检查都返回以下两行：
+
+```text
+error: target not found
+error: serial number '192.168.108.26:26101' wrong
+```
+
+PM 通报 RPi4 已重新连接，断开原因未提供。23:47:40 PST，定向 connect 返回 `is already connected`，读到登记序列号 `100000004694d889`。这是本次首次证实连接可用的时间，实际恢复时刻未知。
+
+23:47:49 PST，PLAT 的 kernel notes SHA 与登记 build-id `395733b9c917cb98309b39cc3ec379c03ac36b3f` 的归档一致；uname -r 为 `6.12.80-arm-rpi4-v7l`，UID 5001，tryboot=0，governor 为 schedutil，perf_event_paranoid=2，cmdline SHA 与登记值一致。boot-id 为 `7d258937-655e-467f-879c-e9cba487d4c0`，与断开前 21:32:40 的最后一次 PLAT 收据相同，未满足 PM 本次要求的新 boot-id。按不一致即停止的规定，保留 `RECOVERY_REQUIRED` 和原板锁。此次核对停于提权前，启动文件与 p6 清单未复查。K4c 保留 7/10 个有效区块，第 8 区块未重新计时；K5b 仍待入场。
+
+[本次门禁收据](evidence/51-dec08-2347-recovery/gate.json) · [定向连接](evidence/51-dec08-2347-recovery/connect.stdout) · [当前身份](evidence/51-dec08-2347-recovery/identity.stdout) · [断开前 PLAT](evidence/51-dec08-2347-recovery/previous-platform.json) · [切换前错误](evidence/51-dec08-2347-recovery/pre-switch.stderr) · [交还错误](evidence/51-dec08-2347-recovery/handoff.stderr)
