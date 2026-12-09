@@ -1,6 +1,11 @@
-# K5b 补丁更新配对测量登记
+# K5b 补丁更新登记
 
-**已登记主机验收修订，板上阶段延期。** 计划比较 K′-BASE 与 K′-AFDO-OLD。两臂使用相同的 6.12.87 内建配置，旧 GCOV profile 沿用原封存 SHA。预定 10 个配对区块，pipe 为主终点，mmfault、tmpfs、syscall basic、ToS 为次要终点。沿用 42 号登记的测量方法、统计模型和 1% 实用界。实际镜像身份、SHA 和最终配对顺序须在 K5a 验收后填入并从 main 读回，之后方可计时。
+在相同 6.12.87、相同内建配置上，B 为 K′-BASE，C 为 K′-AFDO-OLD。B 的 build-id 为 6a0d6aea0381ec03678ae0d1ec00c22462e11292，C 为 2883bd27d91e134b30e5f396247ff91891d70e27。训练输入为原 K-AFDO-GCOV。pipe 为唯一主终点，mmfault、tmpfs、syscall、ToS 为次要终点。N=10，种子 20261207，预先锁定的顺序为 BC BC CB BC CB CB CB CB BC BC。每臂一次独立启动，每项 1 次预热、3 次计时取几何平均。与 42 号相同的 1% 实用界、配对 log 比、20,000 次 bootstrap、t 区间、遥测和停止规则。
+
+先验收两臂，再计时。用同一组快照核对运行映像、规范化 FDT、cmdline、挂载、日志、显示、网络、dlog 与 D-Bus。在 K′ 上检查零动态模块、内建接口、PMU 和冒烟。每区块后退出 root 并确认 UID 5001。任一启动验收失败即返回 PLAT 并终止。结束恢复入场时的 FAT、p6 和 PLAT 状态。相对 −7.027% 的收益保留比例为历史估计，受配置和时期差异影响。
+
+[顺序、镜像 SHA 与脚本身份](evidence/53-k5b-dec09-overlap/plan.json) · [42 号流程](42_k4c_registration.md)
+
 
 ## 2026-12-08 PST　计时前的主机验收与技术重试
 
