@@ -1,0 +1,78 @@
+BEGIN registered
+CHECK registered rc=0
+BEGIN dm_bow
+bow              v1.2.0
+CHECK dm_bow rc=0
+BEGIN extcon
+/sys/class/extcon/extcon0 extcon_usb_fixed.0
+USB=1
+CHECK extcon rc=0
+BEGIN inform
+/mnt/inform /dev/mmcblk0p9 ext4 rw,relatime
+c2443238 t inform_reboot_init
+c105ff1c t inform_reboot_notifier
+4
+CHECK inform rc=0
+BEGIN tsm
+  File: `/proc/tsm'
+  Size: 0         	Blocks: 0          IO Block: 1024   regular empty file
+Device: 15h/21d	Inode: 4026532245  Links: 1
+Access: (0444/-r--r--r--)  Uid: (    0/    root)   Gid: (    0/    root)
+Access: 1970-01-01 09:00:15.309999990 +0900
+Modify: 1970-01-01 09:00:15.309999990 +0900
+Change: 1970-01-01 09:00:15.309999990 +0900
+c244353c t stability_monitor_init
+CHECK tsm rc=0
+BEGIN logger
+crw-rw--w- 1 log log 10, 261 Jan  1  1970 /dev/log_main
+E/SDBD_USER_SERVICE( 1115): subprocess.c: main(225) > [SECURE_LOG] sdbu send fd error, 11
+DLOG_EXIT=0
+CHECK logger rc=0
+BEGIN kdbus
+[    1.407011] kdbus: initialized
+method return time=1796831210.142536 sender=org.freedesktop.DBus -> destination=(null destination) serial=0 reply_serial=2
+      string "org.tizen.engine-loader"
+DBUS_EXIT=0
+CHECK kdbus rc=0
+BEGIN brcmutil
+c0d803a4 T brcmu_pkt_buf_free_skb
+[    1.688790] brcmfmac: F1 signature read @0x18000000=0x15264345
+CHECK brcmutil rc=0
+BEGIN wifi
+[    1.705546] brcmfmac: brcmf_fw_alloc_request: using brcm/brcmfmac43455-sdio for chip BCM4345/6
+[    1.705995] brcmfmac mmc1:0001:1: Direct firmware load for brcm/brcmfmac43455-sdio.raspberrypi,4-model-b.bin failed with error -2
+[    1.706048] brcmfmac mmc1:0001:1: Direct firmware load for brcm/brcmfmac43455-sdio.bin failed with error -2
+[    2.715678] brcmfmac: brcmf_sdio_htclk: HT Avail timeout (1000000): clkctl 0x50
+KNOWN_DEVIATION wifi_phy firmware ENOENT and SDIO timeout also seen on PLAT
+CHECK wifi rc=0
+BEGIN uart
+[    1.361940] Bluetooth: HCI UART protocol Broadcom registered
+[    1.816844] Bluetooth: hci0: BCM: chip id 107
+  File: `/sys/class/bluetooth/hci0'
+  Size: 0         	Blocks: 0          IO Block: 4096   directory
+Device: 14h/20d	Inode: 20231       Links: 4
+Access: (0755/drwxr-xr-x)  Uid: (    0/    root)   Gid: (    0/    root)
+Access: 1970-01-01 09:00:11.009999993 +0900
+Modify: 1970-01-01 09:00:11.009999993 +0900
+Change: 1970-01-01 09:00:11.009999993 +0900
+CHECK uart rc=0
+BEGIN btbcm
+[    1.818147] Bluetooth: hci0: BCM4345C0
+[    1.818338] Bluetooth: hci0: BCM: firmware Patch file not found, tried:
+KNOWN_DEVIATION bluetooth_patch BCM4345C0 enumerated before rootfs firmware was available
+CHECK btbcm rc=0
+BEGIN network
+2: eth0    inet 192.168.108.26/24 brd 192.168.108.255 scope global eth0\       valid_lft forever preferred_lft forever
+ActiveState=active
+CHECK network rc=0
+BEGIN storage
+/ /dev/mmcblk0p2 ext4 ro,relatime
+/opt /dev/mmcblk0p3 ext4 rw,relatime
+/usr/lib/modules /dev/mmcblk0p6 ext4 ro,relatime
+CHECK storage rc=0
+BEGIN measurement
+[    1.405851] hw perfevents: enabled with armv8_cortex_a72 PMU driver, 7 (8000003f) counters available
+[    0.084913] clocksource: Switched to clocksource arch_sys_counter
+CHECK measurement rc=0
+REMOTE_BASH_RC=0
+K5_BUILTINS_OK

@@ -1,5 +1,19 @@
 # K5b 补丁级别配对结果
 
+状态 **RECOVERY_REQUIRED**。RecoveryRequired('300 second reboot deadline: reboot-plat')；RecoveryRequired("RPi4 identity unavailable during recovery: ''")
+
+采用 53 号功能对等标准。K4c 旧臂加载模块，K′ 两臂使用内建驱动，测量时间亦不同。Wi-Fi PHY 与 PLAT 同样不可用时准入；蓝牙要求 hci0 枚举，允许早期未加载 BCM4345C0.hcd。
+
+首启 B 验收通过，boot-id 724c228d-a4ff-4eea-8711-65c8de5de3fa。
+
+首启 C 验收通过，boot-id 7df419b0-579d-4231-91a4-b2fe06cc53f3。
+
+有效区块 4/10。
+
+## 前次首启诊断与交还
+
+# K5b 补丁级别配对结果
+
 状态 **STOP**。Stop('builtin-interfaces: rc=0, missing marker=K5_BUILTINS_OK')
 
 PLAT 验收通过于 2026-12-09T06:37:40.418-08:00。板锁由共同持锁的上层控制器在完成交接后释放。
