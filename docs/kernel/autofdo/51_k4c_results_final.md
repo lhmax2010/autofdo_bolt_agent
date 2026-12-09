@@ -1,5 +1,38 @@
 # K4c 留一训练最终分析
 
+有效区块 **9/10**，终态 **STOP**。A 为 K-BASE，B 为全量 GCOV，C 为 GCOV-LOO。
+
+本轮保留七个有效区块，第八区块从第一臂 C（留一）重新开始，使用第三个尝试目录。详细断开、恢复和早期作废记录见下方历史。
+
+
+停止原因 Stop('two consecutive host-build overlap attempts')。交还结果 None。
+
+恢复后的 PLAT通过核对，build-id `395733b9c917cb98309b39cc3ec379c03ac36b3f`，boot-id `7d258937-655e-467f-879c-e9cba487d4c0`，UID 5001，perf_event_paranoid=2，governor=schedutil，tryboot=0。cmdline、413 个原有启动文件、完整 FAT 清单（418 项）及只读 p6 两套模块清单（73 和 72 项）一致。
+
+交还时的 PLAT通过核对，build-id `395733b9c917cb98309b39cc3ec379c03ac36b3f`，boot-id `6e548284-8cc0-474d-9054-46e7dcb2f01d`，UID 5001，perf_event_paranoid=2，governor=schedutil，tryboot=0。cmdline、413 个原有启动文件、完整 FAT 清单（418 项）及只读 p6 两套模块清单（73 和 72 项）一致。
+
+板锁释放于 2026-12-09T04:26:43.538-08:00。
+
+三项 pipe 对比、次要终点与收益保留比例尚无完整登记样本。
+
+本轮检测到 UID 0 偏离 0 次，五分钟复核后准予重试 0 次，整区块技术作废 3 次。前次开工窗口另有一次偏离。
+
+本次产生 54 份板端归档，其中 SHA 已核对 54 份，确认已清理板端副本 54 份。
+
+[本次终态](evidence/51-k4c-dec09-reconnected/terminal.json) · [本次收据索引](evidence/51-k4c-dec09-reconnected/archives.json) · [上次交还收据](evidence/51-k4c-night/terminal.json)
+
+## 主机构建重叠
+
+- formal/block-08/attempt-03，采样时段 2026-12-09T08:50:55.382856+00:00 至 2026-12-09T08:51:05.401373+00:00（UTC）。进程工作目录 /work，命令摘录 rpmbuild。
+- formal/block-10/attempt-01，采样时段 2026-12-09T10:55:49.823413+00:00 至 2026-12-09T11:05:32.997624+00:00（UTC）。进程工作目录 /home/linhao/lss/LLD_Optimization、/home/linhao/lss/LLD_Optimization/experiments/dali3_multiopt_2026_12_09、unavailable，命令摘录 /usr/bin/gbs build、/usr/bin/gbs build --threads=1、/usr/bin/perl /usr/bin/depanneur --arch=armv7l --threads=1 --spec=dali-adaptor.spec。
+- formal/block-10/attempt-02，采样时段 2026-12-09T12:02:07.422336+00:00 至 2026-12-09T12:05:21.704306+00:00（UTC）。进程工作目录 unavailable，命令摘录 /usr/bin/perl /usr/bin/depanneur --arch=armv7l --threads=1 --spec=dali-adaptor.spec、rpmbuild。
+
+[进程、时间和主机原始 argv 收据 SHA](evidence/51-k4c-dec09-reconnected/host-overlap.json)
+
+## 前次记录与复核历史
+
+# K4c 留一训练最终分析
+
 有效区块 **7/10**，终态 **RECOVERY_REQUIRED**。A 为 K-BASE，B 为全量 GCOV，C 为 GCOV-LOO。
 
 前六个区块沿用已验收收据。第七区块从第一臂按 42 号锁定顺序重新开始。12 月 8 日上午第 4、5 次尝试均因主机构建重叠作废。本轮从第 6 次尝试开始，保留历史收据。主机验收时限 600 秒，nice 0、普通 I/O。首次计时前主机技术失败触发整块重试，连续第二次触发停止。仅复用已有共享 SDB 服务。 [42 号登记](42_k4c_registration.md)
