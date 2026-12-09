@@ -36,3 +36,7 @@ PM 通报 RPi4 已重新连接，断开原因未提供。23:47:40 PST，定向 c
 23:47:49 PST，PLAT 的 kernel notes SHA 与登记 build-id `395733b9c917cb98309b39cc3ec379c03ac36b3f` 的归档一致；uname -r 为 `6.12.80-arm-rpi4-v7l`，UID 5001，tryboot=0，governor 为 schedutil，perf_event_paranoid=2，cmdline SHA 与登记值一致。boot-id 为 `7d258937-655e-467f-879c-e9cba487d4c0`，与断开前 21:32:40 的最后一次 PLAT 收据相同，未满足 PM 本次要求的新 boot-id。按不一致即停止的规定，保留 `RECOVERY_REQUIRED` 和原板锁。此次核对停于提权前，启动文件与 p6 清单未复查。K4c 保留 7/10 个有效区块，第 8 区块未重新计时；K5b 仍待入场。
 
 [本次门禁收据](evidence/51-dec08-2347-recovery/gate.json) · [定向连接](evidence/51-dec08-2347-recovery/connect.stdout) · [当前身份](evidence/51-dec08-2347-recovery/identity.stdout) · [断开前 PLAT](evidence/51-dec08-2347-recovery/previous-platform.json) · [切换前错误](evidence/51-dec08-2347-recovery/pre-switch.stderr) · [交还错误](evidence/51-dec08-2347-recovery/handoff.stderr)
+
+## 12 月 9 日　PM 对 22:49 断开的裁定
+
+12 月 8 日 21:32:40 与 23:47:49 的 boot-id 同为 `7d258937-655e-467f-879c-e9cba487d4c0`，板子在断开期间未重启。PM 判定为 SDB 连接层断开，具体来源不明。23:47:40 已核对登记序列号。按修订后的 42 号登记继续完整清单核对。
