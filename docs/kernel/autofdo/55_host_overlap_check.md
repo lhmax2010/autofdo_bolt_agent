@@ -165,3 +165,11 @@
 95/115 个观测位于同臂参考范围内，20 个在范围外；10/23 个完成臂的计时命令窗口实际观测到构建。历史分组按整块作废形成，暴露时长与运行时段不同，这组数据无法单独估计外部构建的因果效应。
 
 [来源文件与 SHA](evidence/55-overlap/sources.json)
+
+## 新计时的观测口径
+
+每个区块的主机日志记录进程实际启动时间（由启动时钟与 /proc 起始 tick 换算）、首次见到和首次不再见到的时间、PID、工作目录、命令行、I/O full avg60 和 load1/5/15。进程结束时间落在相邻观测之间；区块结束仍运行的进程记为右删失。主机本地保留原始 argv，报告引用其 SHA 并仅展示安全参数。新流程观察 GBS、rpmbuild、depanneur、make、ninja、cmake、编译器和链接器。旧数据只具有原有检测范围。
+
+计时命令期间比较定向 TCP 连接的 socket inode、登记身份和外部 SDB 客户端。观察器约每秒取样，本机 SDB 可执行文件被打开时额外触发检查。发现连接更换、外部操作或身份异常则保留事件并按登记作废。主机侧未观察到操作不能排除其他主机发出的、对本机连接和身份均无可见影响的瞬时操作。分层以各臂 measure 命令窗口为准，只有一个区块的层报告其点差，置信区间和一致性均不可判定。
+
+[观测代码和测试](evidence/55-overlap/implementation/observe.py) · [分层计算](evidence/55-overlap/implementation/strata.py) · [执行脚本 SHA](evidence/55-overlap/implementation/execution-sha256.json)
