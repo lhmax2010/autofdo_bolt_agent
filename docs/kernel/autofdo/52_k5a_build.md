@@ -22,3 +22,9 @@
 [门禁读数](evidence/52-k5a-night/admissions.jsonl) · [终态收据](evidence/52-k5a-night/terminal.json)
 
 12 月 8 日首轮失败日志第 28,981、28,992 行分别来自 logger.o 与 proc-tsm.o。两者均将 GCC 专用的 missing-attributes 传给 Clang。修复仅在 CONFIG_CC_IS_GCC=y 时传递这一参数。[失败诊断](evidence/52-k5a-warning-diagnosis/cause.json)
+
+## 符号化中断来源追溯
+
+主机清理收据记录 12 月 8 日 01:02:04 PST 已删除 temp/llvm-profgen-enh/build。旧包装器继续调用该树下的 bin/llvm-symbolizer，审计返回 127。冻结发布根已有 LLVM 22.1.8 可执行文件，SHA-256 为 `b744c4b850167b488b20cc6d21f7f340d481ffcc18c85b327020a711e0b01580`。控制器将在独占锁和 I/O 门禁通过后先以旧内核校验符号化结果，再复用现有四轮产物审计。
+
+[清理原文、替代工具路径与四轮产物身份](evidence/52-k5a-evening-diagnosis/provenance.json)
