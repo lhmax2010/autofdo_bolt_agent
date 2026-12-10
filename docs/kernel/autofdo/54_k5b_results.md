@@ -102,3 +102,9 @@ bow              v1.2.0
 libm、libpthread、libdl、librt 等的路径、归属与完整 SHA 在证据中。没有同镜像历史板端逐文件 SHA 的项目，以 2026-12-09T21:18:52.980516-08:00 为本次板端观测基线，封存 RPM 作为独立参照。原始库搜索还命中其他包的相似名称，已按 RPM 所有者区分。当前包内容一致与早期跨镜像差异同时记录；没有证据表明这些库被本次外部任务替换。
 
 **待 PM 裁定**：后续是否采用同序列号 K1a 内存基线及当前镜像同 NEVRA 的冻结包核验 glibc，并将更早的限内存配置和旧镜像单列为历史对照。未获裁定前保持板锁及停止状态。[原始读数、逐库比对、时间与来源 SHA](evidence/54-k5b-pm-recovery/comparison.json) · [外部访问与恢复登记](53_k5b_registration.md)
+
+## 2026-12-09 PM 裁定与续跑
+
+内存与 swap 参数（包括 MemTotal、swap 容量及 vm.min_free_kbytes）的对照限定为序列号 100000004694d889 的 K1a 及后续内核阶段 PLAT 收据。系统 glibc 的判定参照当前镜像对应的 glibc-2.40-2.5.armv7l 冻结 RPM。total_mem=1600 的早期配置及 glibc 2.40-1.6 的早期镜像保留为历史对照。
+
+按修订后的基准，PM 已接受 21:18:57 PST 完成的 PLAT 复核并解除 RECOVERY_REQUIRED。MemTotal 为 3,976,476 KiB，swap 容量为 1,590,588 KiB，与 K1a 相符。当前 17/17 个 glibc 库的 SHA-256 与冻结包相符。四个已接受区块继续有效，第 5 区块前两次作废的原始收据保留。
