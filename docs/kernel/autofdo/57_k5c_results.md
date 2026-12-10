@@ -19,3 +19,7 @@ K5c 将已持锁收据写为 training-control/lease.json，复用的 K4c 代码�
 已修正本地持锁校验：读当前阶段实际收据，按 /proc/locks 的设备和 inode 核对独占持有者的 PID，拒绝排队、读锁、缺锁及 PID 不符。主机验证用实际锁行和四个反例通过；修正尚未在板上执行。建议 PM 批准沿用本次镜像，保持板锁交接连续，从 PLAT 完整复核续跑。[锁证据及离线测试](evidence/57-k5c/lease-diagnosis.json)
 
 首次自动发布因 Git 将统一差异文本的空白上下文当成尾随空格而中止。报告控制器随后以既有的 olddefconfig.diff 命名约定保留原始差异，并执行推送与远端校验。[56 号登记](56_k5c_registration.md) · [49 号产品路线](49_lab_count_product_route_draft.md)
+
+## 连续持锁恢复授权
+
+持锁核验修正的提交为 `1c264e666a94bd06d8c5e96a5e631f9a4e578a12`。2026-12-10T02:08:00.904-08:00 开始重新复核，原控制器继续持有独占板锁。

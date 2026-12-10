@@ -20,3 +20,7 @@
 沿用 53 号及其补充。部署至交还期间持 board-rpi4.lock，复用已有 sdb server，只对 .26:26101 定向连接，每次核验序列号 100000004694d889。只在登记的部署、tryboot、验收、计时、debugfs GCOV reset/读取与恢复步骤提权，用毕 root off 并核实 UID 5001。保留原始启动文件和 zImage-kbase，临时候选槽按 SHA 原子切换。每次开机前确认 /opt 至少 200 MiB、5,000 个 inode。训练及测量结束后普通重启，逐项核对 PLAT 身份、governor、perf_event_paranoid、cmdline、FAT 和 p6 清单；板端临时收据在回拉及 SHA 核对后处理。PLAT 同序列号内存和 swap、当前镜像 glibc 冻结包作为基准。K′ 接受十项内建设备功能，保留 Wi-Fi PHY 和蓝牙补丁两项已知差异。启动连接上限 300 秒，主机验收 600 秒，外部 sdb 客户端接触本板使计时区块作废。回到 PLAT 按原规则整块重试，达到停止条件就写报告。最终复核通过后释放板锁。[53 号登记及修订](53_k5b_registration.md) · [最近一次交还](54_k5b_results.md)
 
 [锁定顺序、镜像、统计代码和 K2b 输入 SHA](evidence/56-k5c/plan.json)
+
+## 12 月 10 日连续持锁恢复
+
+01:13:15 PST，控制器查找 board-lock.json，实际已将独占持锁收据写入 training-control/lease.json，因而误入取锁前的检查。PM 批准于 2026-12-10T02:08:00.904-08:00 开始恢复。沿用原独占持锁进程 PID 613551，工作进程按设备号、inode、实际锁类型、持有者 PID、命令行和所属服务校验；原控制器贯穿复核、训练、主机构建及正式比较。先在提权前核对序列号、boot-id、PLAT 身份和 UID，再只读核对完整 FAT 与 p6 清单，退出 root 复核 UID 5001。全部匹配才进入部署。其余门禁、镜像和锁定统计顺序沿用原登记。
