@@ -1,0 +1,9 @@
+{
+  "time": "2026-12-10T00:48:30.261-08:00",
+  "tree": "c0d0de519384231cba6513fcdeaa9586f63f2215",
+  "source_sha": "c337cab9cd18184dc0200b8e90c7ea7f9bd8fa3cf4ffa2893e72385f95160087",
+  "warning_patch_sha": "40452de19ce6f2616804be213209609be8b667d9f9ea0cc770aaa1532129f358",
+  "gcov_patch_sha": "7547344b3b8d656d5384d81f752a8ca40531d958d59d2052ca1e5d3c61df8681",
+  "config": "ac020bd03703952f457e818502b8378fe697da5cf654ca0613aeb9eb416b4ce1",
+  "shell": "set -eu\nexport LLVM=1 ARCH=arm LOCALVERSION=-kgcov KBUILD_BUILD_USER=abuild KBUILD_BUILD_HOST=linhao-linux KBUILD_BUILD_VERSION=1\nexport KBUILD_BUILD_TIMESTAMP='Wed Nov 18 14:59:26 UTC 2026'\nscripts/config --file build/arm-rpi4/.config -e GCOV_KERNEL -d GCOV_PROFILE_ALL -e DEBUG_FS -d KERNEL_GZIP -e KERNEL_XZ\nmake -j2 O=build/arm-rpi4 olddefconfig\nmake -j2 O=build/arm-rpi4 zImage\ncd build/arm-rpi4\nllvm-ar t vmlinux.a >k5c-members.txt\n"
+}
