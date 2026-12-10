@@ -36,3 +36,7 @@
 PM 批准 K′-AFDO-NEW 以一轮构建及消费审计作为入场要求。K5a 在相同源码、配置、补丁及工具链下已对两臂各构建两轮并验证逐字节一致，本次 NEW 仅更换 profile。若裁定到达时第二轮已经启动，允许其完成并记录实测复现结果。
 
 本轮按已启动的情形执行。2026-12-10T05:46:47-08:00 的构建心跳记录了正在运行的 afdo-repeat，进程 PID 1730203。第一轮 zImage 为 15,214,072 B，build-id 为 `4fb3180da5d48902bf287d183af2b4ee30835a6c`。第二轮结束后核对过期或不匹配警告、正值 AppliedSamples 函数数、pipe 前 50 函数放置及镜像大小，通过才封存 C 臂并开始三臂首启。正式测量的区块顺序、门禁、终点和统计口径沿用原登记。[构建心跳与第一轮产物](evidence/56-k5c-new-build-decision/receipt.json)
+
+## C 臂封存
+
+构建复现通过。build-id 4fb3180da5d48902bf287d183af2b4ee30835a6c，镜像 SHA-256 94b241a951437cddac9ff4e4461888d09c421193d697454f3f6750f0c6dee9d6，profile SHA-256 190620d1b5a6a3c3392c26bf3ff80a2ee0f92d243aed911947c0d2c6f6cc4157。
