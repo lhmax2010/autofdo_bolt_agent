@@ -25,3 +25,21 @@ K5c 将已持锁收据写为 training-control/lease.json，复用的 K4c 代码�
 持锁核验修正的提交为 `1c264e666a94bd06d8c5e96a5e631f9a4e578a12`。2026-12-10T02:08:00.904-08:00 开始重新复核，原控制器继续持有独占板锁。
 
 完整 PLAT 复核通过，2026-12-10T02:08:15.407-08:00 解除 RECOVERY_REQUIRED。boot-id 51ed7226-1016-47a4-aa43-ce45c7dc70a2，UID 5001，完整 FAT 418 项，p6 两份清单分别为 73 和 72 项。持锁恢复路径提交 `27bc7f658939b69764474a8ea3da05624e1e8120`。
+
+## 连续持锁恢复的结果
+
+记录时间 2026-12-10T02:42:02.084-08:00。
+
+状态 STOP。阶段 training。
+
+原始错误：
+
+```text
+Stop('run: rc=0, missing marker=QUIET_OK')
+```
+
+K′-kgcov 普通 XZ 镜像 11,567,496 B，build-id 1b93de3c0d8e03bfff8df0f6d0186e3183dacfda，链接节点 327/327。增加 []，缺少 []。
+
+训练导出 5/15，正式比较 0/10 个有效区块。
+
+[预登记](56_k5c_registration.md) · [逐阶段收据与配对原件](evidence/57-k5c)
