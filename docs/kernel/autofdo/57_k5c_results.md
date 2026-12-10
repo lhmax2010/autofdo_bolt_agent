@@ -99,3 +99,9 @@ NEW 两轮构建一致，镜像 15,214,072 B，build-id 4fb3180da5d48902bf287d18
 | C/B 两层判定 | 至少一层不足两个区块，无法判断一致性 | | | | | |
 
 [预登记](56_k5c_registration.md) · [逐阶段收据与配对原件](evidence/57-k5c)
+
+## 补丁更新后的 pipe 收益与交还
+
+同一 K′ 和配置下，重训比沿用旧 profile 再减少 1.643% 的 pipe 耗时。旧 profile 相对 BASE 为 -3.859%，接近 K5b 的 −3.850%。重训相对 BASE 为 -5.438%，与 K4c 相差 1.669 个百分点，超过预登记的 1 个百分点。重训带来了实用收益，恢复了部分历史差距；现有数据无法分开估算配置变化和平台时期的贡献。[K5b 对照](54_k5b_results.md)
+
+30 个正式臂的计时收据均完成回拉、校验与板端清理。PLAT build-id 为 `395733b9c917cb98309b39cc3ec379c03ac36b3f`，tryboot=0，root off 后 UID 为 5001，FAT 418 项及两份 p6 模块清单符合登记。板锁于 2026-12-10 14:15:40 PST 释放。[清理索引](evidence/57-k5c-session23/measurement-receipt-cleanup.json) · [交还复核](evidence/57-k5c-session23/formal-control/handoff/passed.json) · [释放收据](evidence/57-k5c-session23/formal-control/release.json)
