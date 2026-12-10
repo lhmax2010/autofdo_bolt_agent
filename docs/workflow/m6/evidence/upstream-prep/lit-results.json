@@ -1,0 +1,46 @@
+{
+  "baseline": "f999bd406c0a70fe8107aa992164fe6945c5d46a",
+  "component_archive": {
+    "name": "llvm-static-devel-22.1.8-1.x86_64.rpm",
+    "sha256": "d6782b90c281a7b2559c1fd2e7861f4a3f87ff27af6e8d7dca404dc02672c404"
+  },
+  "lit": {
+    "cg-after": {
+      "llvm/test/CodeGen/ARM/cg-profile-intrinsic-libcall.ll": "PASS",
+      "llvm/test/CodeGen/ARM/log2_not_readnone.ll": "PASS",
+      "llvm/test/Instrumentation/cgprofile.ll": "PASS",
+      "llvm/test/MC/ELF/cgprofile.ll": "PASS",
+      "llvm/test/Transforms/FunctionImport/cg_profile.ll": "PASS",
+      "llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-aarch64.ll": "PASS",
+      "llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-arm.ll": "PASS",
+      "llvm/test/Transforms/StripSymbols/strip-cg-profile.ll": "PASS"
+    },
+    "cg-before": {
+      "llvm/test/CodeGen/ARM/cg-profile-intrinsic-libcall.ll": "FAIL",
+      "llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-aarch64.ll": "PASS",
+      "llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-arm.ll": "FAIL"
+    },
+    "lld-after": {
+      "lld/test/ELF/aarch64-bp-mapping-symbol.s": "PASS",
+      "lld/test/ELF/arm-bp-mapping-symbol.s": "PASS",
+      "lld/test/ELF/bp-section-orderer-stress.s": "PASS",
+      "lld/test/ELF/bp-section-orderer.s": "PASS"
+    },
+    "lld-before": {
+      "lld/test/ELF/aarch64-bp-mapping-symbol.s": "FAIL",
+      "lld/test/ELF/arm-bp-mapping-symbol.s": "FAIL"
+    }
+  },
+  "patched_lld_sha256": "2f4bf344dcf66be297ab99da7b5773836bf1e74b5070c7b5b5a9d4a10baa443b",
+  "patched_opt_sha256": "02bbdd294ef01414e92132f6dca449a6c41943d61ee9bc5b4d50ee77eac7e154",
+  "patches": {
+    "cg": {
+      "commit": "0ff9178fa1ecef19ed312f0ae7df4509e36bb1a2",
+      "sha256": "329cc78986812138f2dba7ff3881020d2563bf3bbb6461c0c393365193577180"
+    },
+    "lld": {
+      "commit": "338f757f6373d7ac3ebdfb7f6d18ddc2491f6ce7",
+      "sha256": "e800af59ef578a393ea4d60344918d479779fd7c5965216cdf0329360595be20"
+    }
+  }
+}

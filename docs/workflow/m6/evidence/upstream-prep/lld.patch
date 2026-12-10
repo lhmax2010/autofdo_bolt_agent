@@ -1,0 +1,196 @@
+From 338f757f6373d7ac3ebdfb7f6d18ddc2491f6ce7 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Thu, 10 Dec 2026 00:17:10 -0800
+Subject: [PATCH] [lld][ELF] Prefer a function or object over an ARM mapping
+ symbol in BP
+
+A local Thumb function can follow $t in the input symbol table.
+Given a temporal trace naming the function, --bp-startup-sort=function
+then reports zero startup functions and leaves the cold section first.
+AArch64 $x and data mapping symbols have the same representative issue.
+
+Preserve first-seen section order. When the representative is a local
+STT_NOTYPE mapping symbol for the target, prefer the first STT_FUNC or
+STT_OBJECT in that section. Build the profile-name index after selecting
+representatives. Sections without a replacement retain their fallback.
+
+Exercise Thumb and AArch64 with one traced local function. Check both
+the startup byte count and the linked hot-before-cold address order.
+---
+ lld/ELF/BPSectionOrderer.cpp             | 41 +++++++++++++++++----
+ lld/test/ELF/aarch64-bp-mapping-symbol.s | 41 +++++++++++++++++++++
+ lld/test/ELF/arm-bp-mapping-symbol.s     | 45 ++++++++++++++++++++++++
+ 3 files changed, 121 insertions(+), 6 deletions(-)
+ create mode 100644 lld/test/ELF/aarch64-bp-mapping-symbol.s
+ create mode 100644 lld/test/ELF/arm-bp-mapping-symbol.s
+
+diff --git a/lld/ELF/BPSectionOrderer.cpp b/lld/ELF/BPSectionOrderer.cpp
+index 38f15b93050c..4376779cd0c8 100644
+--- a/lld/ELF/BPSectionOrderer.cpp
++++ b/lld/ELF/BPSectionOrderer.cpp
+@@ -71,6 +71,29 @@ DenseMap<const InputSectionBase *, int> elf::runBalancedPartitioning(
+   DenseMap<CachedHashStringRef, std::set<unsigned>> rootSymbolToSectionIdxs;
+   BPOrdererELF orderer;
+ 
++  // A local ARM mapping symbol describes how to decode bytes, not the
++  // identity used by a temporal profile. Retain it as a fallback for
++  // sections without a function or object symbol.
++  auto isMappingSymbol = [&](const Defined &sym) {
++    if (!sym.isLocal() || sym.type != ELF::STT_NOTYPE)
++      return false;
++    StringRef name = sym.getName();
++    switch (ctx.arg.emachine) {
++    case ELF::EM_ARM:
++      if (!name.consume_front("$a") && !name.consume_front("$t") &&
++          !name.consume_front("$d"))
++        return false;
++      break;
++    case ELF::EM_AARCH64:
++      if (!name.consume_front("$x") && !name.consume_front("$d"))
++        return false;
++      break;
++    default:
++      return false;
++    }
++    return name.empty() || name.starts_with(".");
++  };
++
+   auto addSection = [&](Symbol &sym) {
+     auto *d = dyn_cast<Defined>(&sym);
+     if (!d)
+@@ -80,13 +103,14 @@ DenseMap<const InputSectionBase *, int> elf::runBalancedPartitioning(
+     // Skipping ICF folded sections reduces duplicate detection work in
+     // BPSectionOrderer.
+     if (sym.isSection() || !sec || sec->size == 0 || !sec->isLive() ||
+-        sec->repl != sec || !sec->content().data() ||
+-        !orderer.secToSym.try_emplace(sec, d).second)
++        sec->repl != sec || !sec->content().data())
+       return;
+-    rootSymbolToSectionIdxs[CachedHashStringRef(
+-                                lld::utils::getRootSymbol(sym.getName()))]
+-        .insert(sections.size());
+-    sections.emplace_back(sec);
++    auto [it, inserted] = orderer.secToSym.try_emplace(sec, d);
++    if (inserted)
++      sections.emplace_back(sec);
++    else if ((d->type == ELF::STT_FUNC || d->type == ELF::STT_OBJECT) &&
++             isMappingSymbol(*it->second))
++      it->second = d;
+   };
+ 
+   for (Symbol *sym : ctx.symtab->getSymbols())
+@@ -94,6 +118,11 @@ DenseMap<const InputSectionBase *, int> elf::runBalancedPartitioning(
+   for (ELFFileBase *file : ctx.objectFiles)
+     for (Symbol *sym : file->getLocalSymbols())
+       addSection(*sym);
++  for (auto [idx, sec] : llvm::enumerate(sections)) {
++    StringRef name = orderer.secToSym.lookup(sec)->getName();
++    rootSymbolToSectionIdxs[CachedHashStringRef(lld::utils::getRootSymbol(name))]
++        .insert(idx);
++  }
+   return orderer.computeOrder(profilePath, forFunctionCompression,
+                               forDataCompression,
+                               compressionSortStartupFunctions, verbose,
+diff --git a/lld/test/ELF/aarch64-bp-mapping-symbol.s b/lld/test/ELF/aarch64-bp-mapping-symbol.s
+new file mode 100644
+index 000000000000..cccb502e74f6
+--- /dev/null
++++ b/lld/test/ELF/aarch64-bp-mapping-symbol.s
+@@ -0,0 +1,41 @@
++# REQUIRES: aarch64
++# RUN: rm -rf %t && split-file %s %t && cd %t
++# RUN: llvm-mc -filetype=obj -triple=aarch64-linux-gnu input.s -o input.o
++# RUN: llvm-profdata merge trace.txt -o trace.profdata
++# RUN: ld.lld input.o -e 0 --irpgo-profile=trace.profdata --bp-startup-sort=function --verbose-bp-section-orderer -o out 2>&1 | FileCheck %s --check-prefix=BP
++# RUN: llvm-nm -n out | FileCheck %s
++
++## The mapping symbol at the start of each input section precedes its local
++## function in the symbol table. Only hot appears in the temporal trace.
++# BP: Functions for startup: 1 (4 bytes)
++# CHECK:      t hot
++# CHECK:      t cold
++
++#--- input.s
++
++.section .text.cold,"ax",%progbits
++$x.cold:
++.type cold,%function
++cold:
++  ret
++.size cold, .-cold
++
++.section .text.hot,"ax",%progbits
++$x.hot:
++.type hot,%function
++hot:
++  ret
++.size hot, .-hot
++
++#--- trace.txt
++:ir
++:temporal_prof_traces
++1
++1
++1
++hot
++
++hot
++1234
++1
++1
+diff --git a/lld/test/ELF/arm-bp-mapping-symbol.s b/lld/test/ELF/arm-bp-mapping-symbol.s
+new file mode 100644
+index 000000000000..760f97b1769d
+--- /dev/null
++++ b/lld/test/ELF/arm-bp-mapping-symbol.s
+@@ -0,0 +1,45 @@
++# REQUIRES: arm
++# RUN: rm -rf %t && split-file %s %t && cd %t
++# RUN: llvm-mc -filetype=obj -triple=thumbv7-linux-gnueabi input.s -o input.o
++# RUN: llvm-profdata merge trace.txt -o trace.profdata
++# RUN: ld.lld input.o -e 0 --irpgo-profile=trace.profdata --bp-startup-sort=function --verbose-bp-section-orderer -o out 2>&1 | FileCheck %s --check-prefix=BP
++# RUN: llvm-nm -n out | FileCheck %s
++
++## The mapping symbol at the start of each input section precedes its local
++## function in the symbol table. Only hot appears in the temporal trace.
++# BP: Functions for startup: 1 (2 bytes)
++# CHECK:      t hot
++# CHECK:      t cold
++
++#--- input.s
++.syntax unified
++.thumb
++
++.section .text.cold,"ax",%progbits
++$t.cold:
++.type cold,%function
++.thumb_func
++cold:
++  bx lr
++.size cold, .-cold
++
++.section .text.hot,"ax",%progbits
++$t.hot:
++.type hot,%function
++.thumb_func
++hot:
++  bx lr
++.size hot, .-hot
++
++#--- trace.txt
++:ir
++:temporal_prof_traces
++1
++1
++1
++hot
++
++hot
++1234
++1
++1
+
+base-commit: f999bd406c0a70fe8107aa992164fe6945c5d46a
+-- 
+2.43.0
+

@@ -1,0 +1,125 @@
+From 0ff9178fa1ecef19ed312f0ae7df4509e36bb1a2 Mon Sep 17 00:00:00 2001
+From: Hao Lin <hao.lin@samsung.com>
+Date: Thu, 10 Dec 2026 00:17:09 -0800
+Subject: [PATCH] [CGProfile] Skip IR intrinsics when recording call graph
+ edges
+
+On Thumb, feeding llvm.log10.f64 with a nonzero entry count through
+opt -passes=cg-profile and llc -filetype=obj emits an undefined
+llvm.log10.f64 in the call graph section. Code generation calls log10.
+The extra symbol can prevent a final ELF link from resolving.
+
+Filter intrinsic callees before accumulating profile weights. Keep
+ordinary direct calls and resolved indirect profile targets. A lowered
+intrinsic loses that edge's weight until its libcall can be identified.
+
+Check Thumb and AArch64 IR metadata and the undefined symbols in a
+Thumb object. The AArch64 case covers the existing behavior there.
+---
+ .../Transforms/Instrumentation/CGProfile.cpp  |  4 +++-
+ .../ARM/cg-profile-intrinsic-libcall.ll       | 20 +++++++++++++++++++
+ .../cg-profile-intrinsic-aarch64.ll           | 20 +++++++++++++++++++
+ .../PGOProfile/cg-profile-intrinsic-arm.ll    | 20 +++++++++++++++++++
+ 4 files changed, 63 insertions(+), 1 deletion(-)
+ create mode 100644 llvm/test/CodeGen/ARM/cg-profile-intrinsic-libcall.ll
+ create mode 100644 llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-aarch64.ll
+ create mode 100644 llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-arm.ll
+
+diff --git a/llvm/lib/Transforms/Instrumentation/CGProfile.cpp b/llvm/lib/Transforms/Instrumentation/CGProfile.cpp
+index 60e7acc77ca2..543a6d02441c 100644
+--- a/llvm/lib/Transforms/Instrumentation/CGProfile.cpp
++++ b/llvm/lib/Transforms/Instrumentation/CGProfile.cpp
+@@ -53,7 +53,9 @@ static bool runCGProfilePass(Module &M, FunctionAnalysisManager &FAM,
+                           Function *CalledF, uint64_t NewCount) {
+     if (NewCount == 0)
+       return;
+-    if (!CalledF || !TTI.isLoweredToCall(CalledF) ||
++    // Object metadata must name the final callable symbol. A target can
++    // lower an intrinsic to a libcall with a different symbol name.
++    if (!CalledF || CalledF->isIntrinsic() || !TTI.isLoweredToCall(CalledF) ||
+         CalledF->hasDLLImportStorageClass())
+       return;
+     uint64_t &Count = Counts[std::make_pair(F, CalledF)];
+diff --git a/llvm/test/CodeGen/ARM/cg-profile-intrinsic-libcall.ll b/llvm/test/CodeGen/ARM/cg-profile-intrinsic-libcall.ll
+new file mode 100644
+index 000000000000..b51f041a5eb0
+--- /dev/null
++++ b/llvm/test/CodeGen/ARM/cg-profile-intrinsic-libcall.ll
+@@ -0,0 +1,20 @@
++; REQUIRES: arm-registered-target
++; RUN: opt -mtriple=thumbv7-unknown-linux-gnueabi -passes=cg-profile %s -o %t.bc
++; RUN: llc -mtriple=thumbv7-unknown-linux-gnueabi -filetype=obj %t.bc -o %t.o
++; RUN: llvm-nm -u %t.o | FileCheck %s --implicit-check-not=llvm.log10
++;
++; A profile edge to the intrinsic would introduce an undefined symbol even
++; though code generation lowers the call to the C library symbol.
++; CHECK: U external_sink
++; CHECK: U log10
++
++declare double @llvm.log10.f64(double)
++declare double @external_sink(double)
++
++define double @score(double %value) !prof !0 {
++  %log = call double @llvm.log10.f64(double %value)
++  %result = call double @external_sink(double %log)
++  ret double %result
++}
++
++!0 = !{!"function_entry_count", i64 1000}
+diff --git a/llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-aarch64.ll b/llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-aarch64.ll
+new file mode 100644
+index 000000000000..b46540b3c39d
+--- /dev/null
++++ b/llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-aarch64.ll
+@@ -0,0 +1,20 @@
++; REQUIRES: aarch64-registered-target
++; RUN: opt -mtriple=aarch64-unknown-linux-gnu -passes=cg-profile -S %s | FileCheck %s
++;
++; Retain a normal direct-call edge but never emit the LLVM intrinsic symbol.
++; CHECK: !{i32 5, !"CG Profile", ![[LIST:[0-9]+]]}
++; CHECK-NOT: !{ptr @score, ptr @llvm.log10.f64
++; CHECK: !{ptr @score, ptr @external_sink, i64 1000}
++; CHECK-NOT: !{ptr @score, ptr @llvm.log10.f64
++
++declare double @llvm.log10.f64(double)
++declare double @external_sink(double)
++
++define double @score(double %value) !prof !0 {
++entry:
++  %log = call double @llvm.log10.f64(double %value)
++  %result = call double @external_sink(double %log)
++  ret double %result
++}
++
++!0 = !{!"function_entry_count", i64 1000}
+diff --git a/llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-arm.ll b/llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-arm.ll
+new file mode 100644
+index 000000000000..99e7bf79d33f
+--- /dev/null
++++ b/llvm/test/Transforms/PGOProfile/cg-profile-intrinsic-arm.ll
+@@ -0,0 +1,20 @@
++; REQUIRES: arm-registered-target
++; RUN: opt -mtriple=thumbv7-unknown-linux-gnueabi -passes=cg-profile -S %s | FileCheck %s
++;
++; Retain a normal direct-call edge but never emit the LLVM intrinsic symbol.
++; CHECK: !{i32 5, !"CG Profile", ![[LIST:[0-9]+]]}
++; CHECK-NOT: !{ptr @score, ptr @llvm.log10.f64
++; CHECK: !{ptr @score, ptr @external_sink, i64 1000}
++; CHECK-NOT: !{ptr @score, ptr @llvm.log10.f64
++
++declare double @llvm.log10.f64(double)
++declare double @external_sink(double)
++
++define double @score(double %value) !prof !0 {
++entry:
++  %log = call double @llvm.log10.f64(double %value)
++  %result = call double @external_sink(double %log)
++  ret double %result
++}
++
++!0 = !{!"function_entry_count", i64 1000}
+
+base-commit: f999bd406c0a70fe8107aa992164fe6945c5d46a
+-- 
+2.43.0
+
