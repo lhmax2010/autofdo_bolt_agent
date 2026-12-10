@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-10T02:15:59-08:00",
+  "stage": "host admission / K5c custody",
+  "reason": "RuntimeError('RPi4 availability or registration changed during read-only preflight')",
+  "board": {
+    "at": "2026-12-10T02:15:59-08:00",
+    "source": "K5c training-control/terminal.json, terminal.json, lease.json, /proc/locks and systemd user manager",
+    "observed_holders": [
+      {
+        "pid": 613551,
+        "mode": "WRITE"
+      }
+    ],
+    "lease": {
+      "time": "2026-12-10T01:13:14.615-08:00",
+      "pid": 613551
+    },
+    "training": {
+      "MainPID": "613551",
+      "ExecMainStartTimestamp": "Thu 2026-12-10 01:13:13 PST",
+      "ActiveState": "active",
+      "SubState": "running"
+    },
+    "supervisor": {
+      "MainPID": "0",
+      "ExecMainStartTimestamp": "Thu 2026-12-10 00:20:02 PST",
+      "ActiveState": "failed",
+      "SubState": "failed"
+    },
+    "phase": {
+      "at": "2026-12-10T01:13:15.696-08:00",
+      "status": "RECOVERY_REQUIRED",
+      "error": "RuntimeError('RPi4 availability or registration changed during read-only preflight')",
+      "lock_held": true
+    },
+    "outer": {
+      "time": "2026-12-10T01:13:23.901-08:00",
+      "status": "RECOVERY_REQUIRED",
+      "stage": "training",
+      "error": "RuntimeError('RPi4 availability or registration changed during read-only preflight')",
+      "board_lock": true
+    },
+    "pm_recovery_hold": true,
+    "m2b_board_connected": false,
+    "m2b_board_lock_acquired": false
+  },
+  "registration": "be40a26ce90fd862382e9d8b0e9ee36871163a4f",
+  "completed_blocks": 0,
+  "technical_retries": 0,
+  "clock": "PST"
+}
