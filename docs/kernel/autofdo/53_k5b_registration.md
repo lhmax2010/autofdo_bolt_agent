@@ -58,3 +58,9 @@ B、C 两臂重新从首次启动验收开始。沿用已封存的两份 K5a 镜
 K5b 收益保留比例的历史分母采用 K4c 全量 GCOV 相对 K-BASE 的 pipe 实测 −7.107%（约 −7.11%）。解释时同时列明模块与内建配置、两项已知差异及测量时期。
 
 [检查脚本](evidence/53-k5b-parity/builtin-parity.sh) · [离线回放原文](evidence/53-k5b-parity/archive-replay.txt) · [测试](evidence/53-k5b-parity/test_parity.py) · [镜像与执行文件身份](evidence/53-k5b-parity/inputs.json)
+
+## 12 月 9 日晚　外部访问与恢复裁定
+
+第 5 区块两次 C 臂计时观测到工作目录为 glibc_optimization 的外部 SDB 客户端定向访问登记板。第 1 次观察范围 2026-12-09T09:11:58-08:00 至 2026-12-09T09:21:59-08:00，第 2 次 2026-12-09T09:33:36-08:00 至 2026-12-09T09:44:14-08:00。以上是主机观察到的访问窗口，收据只含设备参数。PM 补充确认外部任务以 UID 0 运行内存压力测试，未安装、替换或删除系统文件，临时文件已删除；19:49 PST 执行过主机级 sdb kill-server/start-server。该外部重启晚于上午 09:49 的恢复超时。glibc_optimization 已加入 board-rpi4.lock，承诺 K5b 完成前不接触登记板。
+
+21:16 后复用现存 SDB 服务（PID 3519570），定向连接并核对序列号 100000004694d889。21:17:04 PST 发出一次普通重启，新 boot-id 为 08335f87-1060-44ca-9842-84963556d7a3；终态身份、启动清单、两套 p6 模块清单和 UID 5001 通过。附加检查涵盖 vm、zram/swap、CPU 频率及系统 glibc 库。对比最早记录发现差异，继续保留 RECOVERY_REQUIRED 和原板锁。已接受 4/10；本次恢复没有产生新计时数据。外部主体访问本板的作废规则继续有效。[详细核对](54_k5b_results.md)

@@ -66,3 +66,39 @@ bow              v1.2.0
 两臂现有 zImage 分别为 15,203,424 B、15,215,056 B，距 15,880,192 B 上限余 676,768 B、665,136 B。加入固件后的压缩大小须实测。若 PM 采用修复方案，验收应分别保存每项状态与目录原文、Wi-Fi PHY 名称、hci0 补丁版本和板端退出码，只在全部成功后输出末行标记。另一项待 PM 决定的问题是是否要求 PLAT 自身未展示的 Wi-Fi PHY 功能。当前登记和门禁保持有效。
 
 **状态**　B 首启验收停止，C 未启动，正式区块 0/10。已封存的交还记录为 PLAT、tryboot=0、UID 5001，板锁于 06:41:04 PST 释放。本次诊断全程离线。K5b 当前无 pipe 或次要终点估计，也无收益保留比例；若后续获准完成，保留比例的分母使用 51 号 K4c 实测全量收益 −7.107%（约 −7.11%），并注明配置与时间差异。
+
+## 12 月 9 日晚　普通重启后的扩展恢复核对
+
+**RECOVERY_REQUIRED，4/10。** 传统 PLAT 检查通过，新增的早期历史对照有差异。保留原持锁 PID 1763360，第 5 区块待 PM 裁定。两次 C 臂尝试的作废收据和前四个有效区块均已保留。
+
+### 已核实的板子状态
+
+定向连接序列号 100000004694d889。普通重启前 boot-id 为 73efa0dd-3f2a-48d9-8de7-39c5eac70fc6，重启后为 08335f87-1060-44ca-9842-84963556d7a3。PLAT build-id 为 395733b9c917cb98309b39cc3ec379c03ac36b3f，U-Boot、tryboot=0、root off、UID 5001、schedutil、perf_event_paranoid=2、cmdline SHA 1a132093c6e7220e981bd54c1a6a7bf780a19927c9787d3c9dcb7149eff106b4。413 个原文件及最近一次已验收换槽后的完整 418 项 FAT 清单一致，FAT 清单 SHA 14b9e4de5b654aee6ed9e7bf2de1b1ab2e3810e92f323ccc38682e965da7e018。p6 只读，两套登记清单分别为 PLAT 73 项、K-BASE 72 项，逐项相同。板上保留中断时 C 臂候选槽。恢复期间复用现有 server，普通重启后 64.1 秒获得首条命令结果。
+
+### 运行参数
+
+| 项 | 项目早期 .26 实测 | 本次普通重启后 | 同序列号 K 系列参照 |
+|---|---:|---:|---|
+| MemTotal（KiB） | 1,507,996 | 3,976,476 | K1a 为 3,976,476 |
+| min_free_kbytes（KiB） | 3,388 | 3336 | K1a 内存总量相同，未取得同次 sysctl |
+| zram0 disksize（B） | 617,676,800 | 1,628,766,208 | K1a 有 swap 容量记录 |
+| /dev/zram0 swap（KiB） | 603,196 | 1,590,588 | K1a 也是 1,590,588，优先级 0 |
+| swappiness / page-cluster | 60 / 3 | 60 / 3 | |
+| watermark_scale_factor / vfs_cache_pressure | 10 / 100 | 10 / 100 | |
+| zram 算法 / LRU gen | lzo-rle / 0x0001 | lzo-rle / 0x0001 | |
+| CPU 策略与频率上下限 | 原始 schedutil；600000–1500000 kHz | schedutil；600000–1500000 kHz | 与入场 governor 一致 |
+
+最早内存诊断记录了 total_mem=1600，取自相同地址和 20261104.160709 镜像。其内存容量条件与 K1a 和本次不同，不能据此把差异归因于外部压力测试。本次 swap 已启用，采样时用量 0。overcommit_memory/ratio/kbytes 为 0/50/0，未查得对应的早期板端值，按本次采集时间登记观测基线。drop_caches 为写触发接口，仅记录权限与本次启动的 drop_pagecache=0、drop_slab=0。未写入触发器。UID 5001 无权读取的项列在证据中；zram mm_stat 第四字段可读，为 0。压力、频率瞬时值与换页计数保留原值，不当作静态配置。
+
+### glibc 文件与包
+
+当前系统镜像标识 tizen-unified-toolchain_20261104.160709，RPM 为 glibc-2.40-2.5.armv7l，getconf 为 glibc 2.40。K1a 封存同一 NEVRA 的 RPM，包 SHA 为 2018989849d297782a38aac4f680adf58560f8f5ad47750d8f42711beaaffcc3；本次采到归属该包的 17 个库中，17 个逐文件 SHA-256 与封存 RPM 载荷摘要相同。较早的 06 号探测对应 20261028.105834 镜像；早期 RPi4 包清单记录 glibc 2.40-1.6.armv7l。两个有早期板端文件 SHA 的项目对照如下。
+
+| 文件 | 早期板端 SHA-256 | 本次板端 SHA-256 |
+|---|---|---|
+| /usr/lib/libc.so.6 | `5265d103c649dee96819be42f444c31fe1045d49c0abf7c095459e13366a0d82` | `e4715e52f512a20c97d52f22a664e80787e1d5744f1248124a45559e2beb1937` |
+| /usr/lib/ld-linux.so.3 | `d5498e47b0a67a510cb1897aa885e3ccd4b4c3aa2bb0356edc51f8d5f1a11f42` | `44dd91c1e3d888075461de672f03747c622c44777b8f505ad81a3bca4333d489` |
+
+libm、libpthread、libdl、librt 等的路径、归属与完整 SHA 在证据中。没有同镜像历史板端逐文件 SHA 的项目，以 2026-12-09T21:18:52.980516-08:00 为本次板端观测基线，封存 RPM 作为独立参照。原始库搜索还命中其他包的相似名称，已按 RPM 所有者区分。当前包内容一致与早期跨镜像差异同时记录；没有证据表明这些库被本次外部任务替换。
+
+**待 PM 裁定**：后续是否采用同序列号 K1a 内存基线及当前镜像同 NEVRA 的冻结包核验 glibc，并将更早的限内存配置和旧镜像单列为历史对照。未获裁定前保持板锁及停止状态。[原始读数、逐库比对、时间与来源 SHA](evidence/54-k5b-pm-recovery/comparison.json) · [外部访问与恢复登记](53_k5b_registration.md)
