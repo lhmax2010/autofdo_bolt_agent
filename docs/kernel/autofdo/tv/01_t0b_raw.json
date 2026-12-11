@@ -1,0 +1,107 @@
+{
+  "connect-time": "2026-12-11T12:00:22-08:00\n",
+  "connect.txt": "connecting to 192.168.108.25:26101 ...\nconnected to 192.168.108.25:26101\n",
+  "identity.txt": "5001\r\n15978.19 52502.16\r\nBUILD_ID=T-KSU2EJAKUC-0101-PERF-202612110333\r\nNovatek NT72671D\u0000\r\n",
+  "root-on.txt": "Switched to 'root' account mode\n",
+  "preflight.txt": "0\r\nABSENT\r\n16019.82 52640.72\r\nBUILD_ID=T-KSU2EJAKUC-0101-PERF-202612110333\r\n1797019285758745516\r\n/usr/bin/taskset\r\n/usr/sbin/rpm\r\nlrwxrwxrwx 1 root root     4 Nov 17 12:25 /bin/sh -> bash\r\n-rwxr-xr-x 1 root root 13808 Dec 10 11:28 /bin/true\r\n-rwxr-xr-x 1 root root 13808 Dec 10 11:28 /usr/bin/true\r\n",
+  "versions2.txt": "dd /usr/bin/dd\r\ncoreutils-6.9-14.19.armv7l\r\ngzip /usr/bin/gzip\r\ngzip-1.3.12-1.171.armv7l\r\nxz /usr/bin/xz\r\nxz-5.8.1-1.67.armv7l\r\ntar /usr/bin/tar\r\ntar-1.17-1.18.armv7l\r\nfind /usr/bin/find\r\nfindutils-4.3.8-1.186.armv7l\r\ndate /usr/bin/date\r\ncoreutils-6.9-14.19.armv7l\r\nsh /usr/bin/sh\r\nbash-3.2.57-1.18.armv7l\r\nsleep /usr/bin/sleep\r\ncoreutils-6.9-14.19.armv7l\r\nseq /usr/bin/seq\r\ncoreutils-6.9-14.19.armv7l\r\ntaskset /usr/bin/taskset\r\nutil-linux-2.39.3-1.18.armv7l\r\ntrue /usr/bin/true\r\ncoreutils-6.9-14.19.armv7l\r\ncat /usr/bin/cat\r\ncoreutils-6.9-14.19.armv7l\r\nsync /usr/bin/sync\r\ncoreutils-6.9-14.19.armv7l\r\ngst-launch-1.0 /usr/bin/gst-launch-1.0\r\ngstreamer-utils-1.24.11-2.armv7l\r\naul_test /usr/bin/aul_test\r\naul-0.83.21-1.armv7l\r\napp_launcher /usr/bin/app_launcher\r\naul-0.83.21-1.armv7l\r\ngst-launch-1.0 version 1.24.11\r\nGStreamer 1.24.11\r\nls: cannot access /usr/bin/time: No such file or directory\r\nls: cannot access /bin/time: No such file or directory\r\n/bin/sh: line 0: type: cpio: not found\r\n/bin/sh: line 0: type: busybox: not found\r\n\r\nreal\t0m0.000s\r\nuser\t0m0.000s\r\nsys\t0m0.000s\r\n1797019389043342741\r\n",
+  "T0b": {
+    "time": "2026-12-11T20:01:35.355844+00:00",
+    "seconds": 63.601,
+    "tag": "T0b",
+    "argv": [
+      "sdb",
+      "-s",
+      "192.168.108.25:26101",
+      "shell",
+      "sh +i -s"
+    ],
+    "stdin": "(\nexport LC_ALL=C\ntt=/sys/bus/platform/devices/fd0f0c28.tsensor/temperature\necho @FEAS_BEGIN\nid\nuname -a\ncat /proc/uptime /proc/loadavg\ngrep ^BUILD_ID= /etc/os-release\nfor n in dd gzip xz tar cpio find time date sh sleep seq taskset true cat sync gst-launch-1.0 aul_test app_launcher; do\n    echo \"@TOOL $n\"\n    type \"$n\" || :\n    f=$(type -P \"$n\") || f=\n    if [ -n \"$f\" ]; then\n        echo \"external=$f\"\n        case \"$n\" in\n          aul_test|app_launcher) echo 'Package version only (launcher CLI not invoked)' ;;\n          sh) \"$f\" --version | head -2 ;;\n          *) \"$f\" --version </dev/null 2>&1 | head -2 ;;\n        esac\n        if command -v rpm >/dev/null; then rpm -qf --qf 'package=%{NAME} %{VERSION}-%{RELEASE}\\n' \"$f\"; fi\n    fi\ndone\nls -l /bin/true /usr/bin/true\ntype -a time true sh\necho @FW_BEGIN\nfw=$(type -P fw_printenv) || fw=\nif [ -z \"$fw\" ]; then for f in /sbin/fw_printenv /usr/sbin/fw_printenv /usr/bin/fw_printenv /bin/fw_printenv; do if test -x \"$f\"; then fw=$f; break; fi; done; fi\nif [ -n \"$fw\" ]; then\n    echo \"tool=$fw\"\n    \"$fw\" | awk -F= 'tolower($1) ~ /(slot|bootcount|bootlimit|boot_ab|partition_ab|altboot|upgrade_available|boot_part|tryboot)/ {print}'\n    echo \"pipeline_status=${PIPESTATUS[*]}\"\nelse echo FW_ABSENT; fi\necho @FW_END\nfor c in /sys/devices/system/cpu/cpu[0-3]/cpufreq; do echo \"$c\"; cat \"$c/scaling_governor\" \"$c/scaling_cur_freq\"; done\necho @STAT_BEFORE\ncat /proc/uptime /proc/loadavg\ngrep '^cpu[0-9]' /proc/stat\ni=1\nwhile [ \"$i\" -le 3 ]; do\n    printf '@TEMP '; date +%s%N; cat \"$tt\"\n    if [ \"$i\" -lt 3 ]; then sleep 10; fi\n    i=$((i+1))\ndone\nsleep 40\necho @STAT_AFTER\ncat /proc/uptime /proc/loadavg\ngrep '^cpu[0-9]' /proc/stat\necho @FEAS_END\n\n)\nrc=$?\nprintf \"\\n@REMOTE_RC %s\\n\" \"$rc\"\nexit \"$rc\"\n",
+    "stdout": "sh-3.2# (\n> export LC_ALL=C\n> tt=/sys/bus/platform/devices/fd0f0c28.tsensor/temperature\n> echo @FEAS_BEGIN\n> id\n> uname -a\n> cat /proc/uptime /proc/loadavg\n> grep ^BUILD_ID= /etc/os-release\n> for n in dd gzip xz tar cpio find time date sh sleep seq taskset true cat sync \n gst-launch-1.0 aul_test app_launcher; do\n>     echo \"@TOOL $n\"\n>     type \"$n\" || :\n>     f=$(type -P \"$n\") || f=\n>     if [ -n \"$f\" ]; then\n>         echo \"external=$f\"\n>         case \"$n\" in\n>           aul_test|app_launcher) echo 'Package version only (launcher CLI not  \ninvoked)' ;;\n>           sh) \"$f\" --version | head -2 ;;\n>           *) \"$f\" --version </dev/null 2>&1 | head -2 ;;\n>         esac\n>         if command -v rpm >/dev/null; then rpm -qf --qf 'package=%{NAME} %{VER \nSION}-%{RELEASE}\\n' \"$f\"; fi\n>     fi\n> done\n> ls -l /bin/true /usr/bin/true\n> type -a time true sh\n> echo @FW_BEGIN\n> fw=$(type -P fw_printenv) || fw=\n> if [ -z \"$fw\" ]; then for f in /sbin/fw_printenv /usr/sbin/fw_printenv /usr/bi \nn/fw_printenv /bin/fw_printenv; do if test -x \"$f\"; then fw=$f; break; fi; done; \n fi\n> if [ -n \"$fw\" ]; then\n>     echo \"tool=$fw\"\n>     \"$fw\" | awk -F= 'tolower($1) ~ /(slot|bootcount|bootlimit|boot_ab|partitio \nn_ab|altboot|upgrade_available|boot_part|tryboot)/ {print}'\n>     echo \"pipeline_status=${PIPESTATUS[*]}\"\n> else echo FW_ABSENT; fi\n> echo @FW_END\n> for c in /sys/devices/system/cpu/cpu[0-3]/cpufreq; do echo \"$c\"; cat \"$c/scali \nng_governor\" \"$c/scaling_cur_freq\"; done\n> echo @STAT_BEFORE\n> cat /proc/uptime /proc/loadavg\n> grep '^cpu[0-9]' /proc/stat\n> i=1\n> while [ \"$i\" -le 3 ]; do\n>     printf '@TEMP '; date +%s%N; cat \"$tt\"\n>     if [ \"$i\" -lt 3 ]; then sleep 10; fi\n>     i=$((i+1))\n> done\n> sleep 40\n> echo @STAT_AFTER\n> cat /proc/uptime /proc/loadavg\n> grep '^cpu[0-9]' /proc/stat\n> echo @FEAS_END\n> \n> )\n@FEAS_BEGIN\nuid=0(root) gid=0(root) groups=0(root),29(audio),44(video),201(display),1901(log),6505(pulse-access),6506(pulse-rt),6525(usb_device),10001(priv_externalstorage),10013(priv_tee_client),10014(priv_peripheralio),10212(priv_platform),10501(priv_camera),10502(priv_mediastorage),10503(priv_recorder),10704(priv_internet),10705(priv_network_get),10711(priv_tethering_admin),10901(priv_email),10903(priv_message_read),11103(priv_mapservice),11201(priv_appdebugging) context=\"User::Shell\"\nLinux localhost 6.12.60 #1 SMP PREEMPT Thu Dec 10 13:22:51 UTC 2026 armv7l GNU/Linux\n16049.08 52736.91\n27.55 27.58 27.58 4/1212 1508\nBUILD_ID=T-KSU2EJAKUC-0101-PERF-202612110333\n@TOOL dd\ndd is /usr/bin/dd\nexternal=/usr/bin/dd\ndd (coreutils) 6.9\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=coreutils@TOOL gzip\ngzip is /usr/bin/gzip\nexternal=/usr/bin/gzip\ngzip 1.3.12\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=gzip@TOOL xz\nxz is /usr/bin/xz\nexternal=/usr/bin/xz\nxz (XZ Utils) 5.8.1\nliblzma 5.8.1\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=xz@TOOL tar\ntar is /usr/bin/tar\nexternal=/usr/bin/tar\ntar (GNU tar) 1.17\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=tar@TOOL cpio\nsh: type: cpio: not found\n@TOOL find\nfind is /usr/bin/find\nexternal=/usr/bin/find\nGNU find version 4.3.8\nBuilt using GNU gnulib version 2007-05-26\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=findutils@TOOL time\ntime is a shell keyword\n@TOOL date\ndate is /usr/bin/date\nexternal=/usr/bin/date\ndate (GNU coreutils) 6.9\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=coreutils@TOOL sh\nsh is /usr/bin/sh\nexternal=/usr/bin/sh\nGNU bash, version 3.2.57(1)-release (armv7l-tizen-linux-gnueabi)\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=bash@TOOL sleep\nsleep is /usr/bin/sleep\nexternal=/usr/bin/sleep\nsleep (GNU coreutils) 6.9\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=coreutils@TOOL seq\nseq is /usr/bin/seq\nexternal=/usr/bin/seq\nseq (GNU coreutils) 6.9\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=coreutils@TOOL taskset\ntaskset is /usr/bin/taskset\nexternal=/usr/bin/taskset\ntaskset from util-linux 2.39.3\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=util-linux@TOOL true\ntrue is a shell builtin\nexternal=/usr/bin/true\ntrue (GNU coreutils) 6.9\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=coreutils@TOOL cat\ncat is hashed (/usr/bin/cat)\nexternal=/usr/bin/cat\ncat (GNU coreutils) 6.9\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=coreutils@TOOL sync\nsync is /usr/bin/sync\nexternal=/usr/bin/sync\nsync (coreutils) 6.9\nCopyright (C) 2007 Free Software Foundation, Inc.\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=coreutils@TOOL gst-launch-1.0\ngst-launch-1.0 is /usr/bin/gst-launch-1.0\nexternal=/usr/bin/gst-launch-1.0\ngst_ffmpegtsfilter_register\nsize of instance = 1240\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=gstreamer-utils@TOOL aul_test\naul_test is /usr/bin/aul_test\nexternal=/usr/bin/aul_test\nPackage version only (launcher CLI not invoked)\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=aul@TOOL app_launcher\napp_launcher is /usr/bin/app_launcher\nexternal=/usr/bin/app_launcher\nPackage version only (launcher CLI not invoked)\nerror: file /root/%{VERSION}-%{RELEASE}\\n: No such file or directory\npackage=aul-rwxr-xr-x 1 root root 13808 Dec 10 11:28 /bin/true\n-rwxr-xr-x 1 root root 13808 Dec 10 11:28 /usr/bin/true\ntime is a shell keyword\ntrue is a shell builtin\ntrue is /usr/bin/true\ntrue is /bin/true\nsh is /usr/bin/sh\nsh is /bin/sh\n@FW_BEGIN\nFW_ABSENT\n@FW_END\n/sys/devices/system/cpu/cpu0/cpufreq\nperformance\n1350000\n/sys/devices/system/cpu/cpu1/cpufreq\nperformance\n1350000\n/sys/devices/system/cpu/cpu2/cpufreq\nperformance\n1350000\n/sys/devices/system/cpu/cpu3/cpufreq\nperformance\n1350000\n@STAT_BEFORE\n16052.44 52743.82\n27.55 27.58 27.58 5/1216 1634\ncpu0 64034 0 226128 3533965 495 0 500 0 0 0\ncpu1 62951 1 248954 3547430 432 0 251 0 0 0\ncpu2 36739 0 119674 2969322 402 0 408810 0 0 0\ncpu3 58468 0 189076 3135242 373 0 7358 0 0 0\n@TEMP 1797019318372130592\n53\n@TEMP 1797019328384374173\n52\n@TEMP 1797019338396801170\n52\n@STAT_AFTER\n16112.49 52941.63\n27.61 27.61 27.59 4/1215 1686\ncpu0 64238 0 226709 3547529 497 0 501 0 0 0\ncpu1 63218 1 250019 3560612 434 0 251 0 0 0\ncpu2 36896 0 120483 2980121 403 0 410353 0 0 0\ncpu3 58602 0 189677 3147147 374 0 7386 0 0 0\n@FEAS_END\nsh-3.2# rc=$?\nsh-3.2# printf \"\\n@REMOTE_RC %s\\n\" \"$rc\"\n\n@REMOTE_RC 0\nsh-3.2# exit \"$rc\"\nexit\n",
+    "stderr": "",
+    "rc": 0
+  },
+  "version_followup_method": "rpm -qf for each resolved external; gst-launch-1.0 --version (version lines); type -a cpio busybox; time :; date +%s%N",
+  "restoration": {
+    "cleanup-identity": {
+      "time": "2026-12-11T20:11:29.985588+00:00",
+      "seconds": 0.136,
+      "tag": "cleanup-identity",
+      "argv": [
+        "sdb",
+        "-s",
+        "192.168.108.25:26101",
+        "shell",
+        "id -u; grep ^BUILD_ID= /etc/os-release; cat /proc/uptime"
+      ],
+      "stdin": null,
+      "stdout": "0\nBUILD_ID=T-KSU2EJAKUC-0101-PERF-202612110333\n16643.67 54393.12\n",
+      "stderr": "",
+      "rc": 0
+    },
+    "cleanup-dir": {
+      "time": "2026-12-11T20:11:30.121618+00:00",
+      "seconds": 0.14,
+      "tag": "cleanup-dir",
+      "argv": [
+        "sdb",
+        "-s",
+        "192.168.108.25:26101",
+        "shell",
+        "d=/root/afdo_t0b; test -d \"$d\" && test ! -L \"$d\" && rm -f \"$d/f\" \"$d/src\" && rmdir \"$d\" && test ! -e \"$d\" && echo T0B_DIR_REMOVED; cat /proc/loadavg"
+      ],
+      "stdin": null,
+      "stdout": "T0B_DIR_REMOVED\n28.32 28.48 28.06 2/1211 383\n",
+      "stderr": "",
+      "rc": 0
+    },
+    "root-off": {
+      "time": "2026-12-11T20:11:30.262245+00:00",
+      "seconds": 0.052,
+      "tag": "root-off",
+      "argv": [
+        "sdb",
+        "-s",
+        "192.168.108.25:26101",
+        "root",
+        "off"
+      ],
+      "stdin": null,
+      "stdout": "Switched to 'sdk user' account mode\n",
+      "stderr": "",
+      "rc": 0
+    },
+    "owner-final": {
+      "time": "2026-12-11T20:11:30.314226+00:00",
+      "seconds": 0.129,
+      "tag": "owner-final",
+      "argv": [
+        "sdb",
+        "-s",
+        "192.168.108.25:26101",
+        "shell",
+        "id -u; cat /proc/uptime /proc/loadavg; grep ^BUILD_ID= /etc/os-release"
+      ],
+      "stdin": null,
+      "stdout": "5001\n16643.99 54394.00\n28.32 28.48 28.06 2/1211 391\nBUILD_ID=T-KSU2EJAKUC-0101-PERF-202612110333\n",
+      "stderr": "",
+      "rc": 0
+    },
+    "disconnect": {
+      "time": "2026-12-11T20:11:30.443354+00:00",
+      "seconds": 0.004,
+      "tag": "disconnect",
+      "argv": [
+        "sdb",
+        "-s",
+        "192.168.108.25:26101",
+        "disconnect",
+        "192.168.108.25:26101"
+      ],
+      "stdin": null,
+      "stdout": "\n",
+      "stderr": "",
+      "rc": 0
+    }
+  }
+}
