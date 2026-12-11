@@ -1,0 +1,41 @@
+{
+  "serial": "100000004694d889",
+  "boot_id": "d97fdb01-c31a-4ce1-bec1-ae957e6c007f",
+  "older_service": "ethernet_2ccf67a072b5_cable",
+  "current_service": "ethernet_fe9216810813_cable",
+  "configuration": "manual",
+  "startup_exact_ipv4_assignment_time": "not retained in rotated journal; old service ready before intervention",
+  "journal_network_matches": 0,
+  "persistence": "ext4 /dev/mmcblk0p3",
+  "historical_provisioning_sha256": "f6104669aa3969572d70754b470535829b5fcad792ef85f5873f4fd034c395f9",
+  "excerpts": {
+    "mac-layer.stdout": [
+      "ExecStart=/usr/sbin/ip link set eth0 address 2c:cf:67:a0:72:b5",
+      "ActiveEnterTimestampMonotonic=15345422",
+      "    Process: 505 ExecStart=/usr/sbin/ip link set eth0 address 2c:cf:67:a0:72:b5 (code=exited, status=0/SUCCESS)"
+    ],
+    "dmesg-link-and-logs.stdout": [
+      "[   18.410448] bcmgenet fd580000.ethernet eth0: Link is Up - 100Mbps/Full - flow control rx/tx",
+      "[   18.497971] IPv6: eth0: IPv6 duplicate address fe80::2ecf:67ff:fea0:72b5 used by 2c:cf:67:a0:72:b5 detected!",
+      "[ 1299.251307] bcmgenet fd580000.ethernet eth0: Link is Down",
+      "[ 1302.728663] bcmgenet fd580000.ethernet eth0: Link is Up - 100Mbps/Full - flow control rx/tx"
+    ],
+    "dlog-network.stdout": [
+      "12-11 23:52:41.128+0900 D/CONNMAN  (P  538, T  538): src/device.c:connman_device_set_string() device 0x199e5b0 key Address value FE:92:16:81:08:13",
+      "12-11 23:52:41.155+0900 D/CONNMAN  (P  538, T  538): src/device.c:connman_device_set_string() device 0x199e5b0 key Address value FE:92:16:81:08:13",
+      "12-11 23:52:41.155+0900 I/CONNMAN  (P  538, T  538): eth0 {del} address 192.168.108.26/24 label eth0",
+      "12-11 23:52:41.347+0900 D/CONNMAN  (P  538, T  538): src/device.c:connman_device_set_string() device 0x199e5b0 key Address value FE:92:16:81:08:13",
+      "12-11 23:52:44.468+0900 D/CONNMAN  (P  538, T  538): src/device.c:connman_device_set_string() device 0x199e5b0 key Address value FE:92:16:81:08:13",
+      "12-11 23:52:44.477+0900 D/CONNMAN  (P  538, T  538): src/inet.c:connman_inet_set_address() index 2 address 192.168.108.13 prefix_len 24",
+      "12-11 23:52:44.532+0900 D/CONNMAN  (P  538, T  538): src/inet.c:connman_inet_set_address() index 2 address 192.168.108.13 prefix_len 24",
+      "12-11 23:52:46.128+0900 D/CONNMAN  (P  538, T  538): src/service.c:set_property() IPv4.Configuration",
+      "12-11 23:52:46.131+0900 D/CONNMAN  (P  538, T  538): src/inet.c:connman_inet_set_address() index 2 address 192.168.108.13 prefix_len 24"
+    ],
+    "daemon-and-units.stdout": [
+      "network+   538     1  0 23:31 ?        00:00:00 /usr/bin/connmand -n --nobacktrace --noplugin vpn",
+      "ExecStart=/usr/bin/connmand -n --nobacktrace --noplugin vpn",
+      "ExecStart={ path=/usr/bin/connmand ; argv[]=/usr/bin/connmand -n --nobacktrace --noplugin vpn ; ignore_errors=no ; start_time=[Thu 1970-01-01 09:00:15 KST] ; stop_time=[n/a] ; pid=538 ; code=(null) ; status=0/0 }",
+      "ActiveEnterTimestampMonotonic=15781807"
+    ]
+  }
+}

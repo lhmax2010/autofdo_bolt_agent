@@ -1,0 +1,23 @@
+{
+  "time": "2026-12-11T07:04:47-08:00",
+  "before": {
+    "/etc/systemd/system/ethernet-mac-setup.service": "f319a1842879a317e33006ed1ce8ae4d109c54bf09fecadb96e28c72be80b14c",
+    "/etc/systemd/system/ethernet-mac-setup.service.d/10-rpi4-eth0-mac.conf": null,
+    "/var/lib/connman/rpi4-static.config": "f6104669aa3969572d70754b470535829b5fcad792ef85f5873f4fd034c395f9",
+    "/etc/systemd/system/rpi4-static-ip.service": null,
+    "/var/lib/connman/ethernet_2ccf67a072b5_cable/settings": "bc267bfbec2c6f1f487ac7b555cd0ea042672d7bdc6c23116b961ee96e865959",
+    "/var/lib/connman/ethernet_fe9216810813_cable/settings": "c9ed1e91caa3041c81b8999f67841970fef47bc7b9b9b574e831abdef0bbe564"
+  },
+  "after": {
+    "/etc/systemd/system/ethernet-mac-setup.service": "f319a1842879a317e33006ed1ce8ae4d109c54bf09fecadb96e28c72be80b14c",
+    "/etc/systemd/system/ethernet-mac-setup.service.d/10-rpi4-eth0-mac.conf": "db4c60ed48c70491d98bab9e493ac62bc0945ce72fec582c44711585c88786da",
+    "/var/lib/connman/rpi4-static.config": null,
+    "/etc/systemd/system/rpi4-static-ip.service": null,
+    "/var/lib/connman/ethernet_2ccf67a072b5_cable/settings": null,
+    "/var/lib/connman/ethernet_fe9216810813_cable/settings": "8cf9e6f0f66ece34b52ffa9ccbbdb578bf3d25e79139785d283a857608fe9bee"
+  },
+  "fix": "eth0 boot MAC correction and ConnMan persistent native service config",
+  "dropin": "/etc/systemd/system/ethernet-mac-setup.service.d/10-rpi4-eth0-mac.conf",
+  "settings": "/var/lib/connman/ethernet_fe9216810813_cable/settings",
+  "removed": "/var/lib/connman/rpi4-static.config"
+}

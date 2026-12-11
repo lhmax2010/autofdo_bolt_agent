@@ -1,0 +1,67 @@
+{
+  "time": "2026-12-11T07:11:25-08:00",
+  "endpoint": "192.168.108.13:26101",
+  "serial": "100000004694d889",
+  "board_path": "/etc/systemd/system/ethernet-mac-setup.service.d/10-rpi4-eth0-mac.conf",
+  "contents": "[Service]\nExecStart=\nExecStart=/usr/sbin/ip link set eth0 down\nExecStart=/usr/sbin/ip link set eth0 address fe:92:16:81:08:13\nExecStart=/usr/sbin/ip link set eth0 up\n",
+  "sha256": "db4c60ed48c70491d98bab9e493ac62bc0945ce72fec582c44711585c88786da",
+  "initial_network": {
+    "boot_id": "d97fdb01-c31a-4ce1-bec1-ae957e6c007f",
+    "mac": "fe:92:16:81:08:13",
+    "addresses": [
+      "192.168.108.13/24"
+    ],
+    "address": "192.168.108.13/24",
+    "uid": 5001,
+    "endpoint": "192.168.108.13:26101"
+  },
+  "reboot1": {
+    "boot_id": "969080fb-7307-4a85-afa8-96b6b81436fe",
+    "mac": "fe:92:16:81:08:13",
+    "addresses": [
+      "192.168.108.13/24"
+    ],
+    "address": "192.168.108.13/24",
+    "uid": 5001,
+    "endpoint": "192.168.108.13:26101"
+  },
+  "reboot2": {
+    "boot_id": "fdc8339d-db6c-4cfe-a308-838c77303e06",
+    "mac": "fe:92:16:81:08:13",
+    "addresses": [
+      "192.168.108.13/24"
+    ],
+    "address": "192.168.108.13/24",
+    "uid": 5001,
+    "endpoint": "192.168.108.13:26101"
+  },
+  "network_only": true,
+  "recovery": "primary",
+  "plat": {
+    "boot_id": "fdc8339d-db6c-4cfe-a308-838c77303e06",
+    "build_id": "395733b9c917cb98309b39cc3ec379c03ac36b3f",
+    "cmdline": "1a132093c6e7220e981bd54c1a6a7bf780a19927c9787d3c9dcb7149eff106b4",
+    "governor": {
+      "/sys/devices/system/cpu/cpufreq/policy0": "schedutil"
+    },
+    "model": "Raspberry Pi 4 Model B Rev 1.5",
+    "perf_event_paranoid": 2,
+    "rsts": "0x20",
+    "tryboot": 0,
+    "u_boot": true,
+    "uid": 5001
+  },
+  "fat_entries": 418,
+  "p6_plat_entries": 73,
+  "p6_kbase_entries": 72,
+  "root_off": true,
+  "final_files": {
+    "/etc/systemd/system/ethernet-mac-setup.service": "f319a1842879a317e33006ed1ce8ae4d109c54bf09fecadb96e28c72be80b14c",
+    "/etc/systemd/system/ethernet-mac-setup.service.d/10-rpi4-eth0-mac.conf": "db4c60ed48c70491d98bab9e493ac62bc0945ce72fec582c44711585c88786da",
+    "/var/lib/connman/rpi4-static.config": null,
+    "/etc/systemd/system/rpi4-static-ip.service": null,
+    "/var/lib/connman/ethernet_2ccf67a072b5_cable/settings": null,
+    "/var/lib/connman/ethernet_fe9216810813_cable/settings": "4883cc0a54e8bbd257fd1561d9d40e2e9864853c3a27e3f6183bfc7e80e7c115"
+  },
+  "root_cause": "Boot unit forced 2c:cf:67:a0:72:b5 before ConnMan; matching manual per-MAC profile supplied .26 and was used despite the provision-file reference. PM switched the link MAC at runtime and ConnMan applied the fe:92:16:81:08:13 service with .13."
+}
