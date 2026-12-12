@@ -87,3 +87,13 @@ ExecStart=/usr/sbin/ip link set eth0 up
 三个臂在同一显示状态下配对，比较按原顺序和终点分析。每次训练、三臂首启、每个正式区块均复核 HDMI 连接器状态、完整 modes 列表和 framebuffer virtual_size。板上训练和计时窗口前后核查状态并保存 DRM 热插拔事件。检测到显示变化时作废当前区块、停止并报 PM。BASE 和 NEW 复用封存镜像，K′-kgcov2 也复用已通过 84 对象及尺寸门禁的原镜像。网络仍以平台变更段落为准。
 
 [显示实测](evidence/58-k6-display/display.json) · [PLAT normalized FDT](evidence/58-k6-display/plat-normalized.dts) · [tryboot normalized FDT](evidence/58-k6-display/tryboot-normalized.dts) · [首次差异全文](evidence/58-k6-display/original-normalized-fdt.diff) · [PLAT 恢复收据](evidence/58-k6-display/recovered-plat.json) · [锁定 SHA](evidence/58-k6-display/display-registration.json)
+
+## 身份核验与显示止损补充
+
+原独占板锁仍由 PID 4147455 持有。重新只读核验 Raspberry Pi 4 Model B Rev 1.5、MAC fe:92:16:81:08:13、序列号 100000004694d889、PLAT build-id 395733b9c917cb98309b39cc3ec379c03ac36b3f 和恢复收据的 boot-id 31b6fd73-258d-48dd-ad75-ac68c169cefb。当前 /proc/device-tree 是指向 /sys/firmware/devicetree/base 的链接，两条路径及 /proc/cpuinfo 均返回同一序列号。之前的单条缺文件报错无法定位该次会话中的目标或命名空间。已确认控制器将非序列号文本误判为 SerialMismatch。
+
+每次定向 SDB 连接先从 /proc/device-tree/serial-number、/sys/firmware/devicetree/base/serial-number、/proc/cpuinfo 的 Serial 行依次取第一个有效值，并核对登记 MAC 及当前启动对应的 build-id。全部来源无有效值时记读取失败，按原重连规则处理。读到不同序列号或确定的 MAC、build-id 不匹配时立即断开并停止。在预期重启期间仅承认上一个已核验及本次选择的 build-id，接受启动时再核对新 boot-id 和本次选择的 build-id。
+
+重跑开始前及每个区块开始前记录 HDMI 连接器状态、modes 和 framebuffer virtual_size。每次因显示变化作废时保存对应区块与尝试编号。首个作废只可在 PLAT 回切及登记显示基准核对通过后按原顺序重试，累计两次即停止并报 PM。显示基准、镜像、训练和统计继续沿用上述登记。
+
+[只读身份原始收据](evidence/58-k6-identity/read-only-identity.txt) · [控制器 SHA 与门禁](evidence/58-k6-identity/identity-registration.json)
