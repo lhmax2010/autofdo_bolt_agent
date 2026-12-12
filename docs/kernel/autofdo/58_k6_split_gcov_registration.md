@@ -97,3 +97,15 @@ ExecStart=/usr/sbin/ip link set eth0 up
 重跑开始前及每个区块开始前记录 HDMI 连接器状态、modes 和 framebuffer virtual_size。每次因显示变化作废时保存对应区块与尝试编号。首个作废只可在 PLAT 回切及登记显示基准核对通过后按原顺序重试，累计两次即停止并报 PM。显示基准、镜像、训练和统计继续沿用上述登记。
 
 [只读身份原始收据](evidence/58-k6-identity/read-only-identity.txt) · [控制器 SHA 与门禁](evidence/58-k6-identity/identity-registration.json)
+
+## 显示验收范围修订
+
+现场仍为 4096×2160 的 framebuffer virtual_size。HDMI 对端在输入切换或待机期间可上报不同的 modes。此前因此在训练开机前停止，未产生训练导出或有效区块。
+
+显示验收只核对两项。运行态 /sys/class/graphics/fb0/virtual_size 必须为 4096×2160。normalized FDT 中 simple-framebuffer 的 width、height、stride、reg 必须与登记值一致，即 <0x780>、<0x500>、<0x1e00>、<0x3e29a000 0x960000>。现有 PLAT 和 tryboot 两份归一化树及非显示 FDT 检查继续生效。
+
+每次开机和每个区块前后保存 HDMI connector status、modes 及 framebuffer virtual_size，FDT 的显示别名和节点名称均随读数保存。连接器状态、modes、display0 及 framebuffer 节点名的变化只记证据。训练及计时窗口前后核对 framebuffer virtual_size。
+
+尺寸或四项 FDT 属性不符，作废当次训练启动或当次区块尝试。首次发生时，回切并核验 PLAT 后按原顺序重做，作废记录从训练贯穿正式阶段累计。达到两次，停止并报 PM。身份、板锁、p6 只读、镜像及其他登记规则沿用。
+
+[上次停止的显示读数](evidence/58-k6-framebuffer/previous-display-readout.txt) · [修订门禁和 SHA](evidence/58-k6-framebuffer/framebuffer-registration.json)
