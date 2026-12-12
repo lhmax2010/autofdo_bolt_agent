@@ -1,0 +1,31 @@
+--- reference
++++ observed
+@@ -23,7 +23,7 @@
+ 	};
+ 
+ 	aliases {
+-		display0 = "/chosen/framebuffer@3e876000";
++		display0 = "/chosen/framebuffer@3e29a000";
+ 		serial0 = "/soc/serial@7e215040";
+ 		serial1 = "/soc/serial@7e201000";
+ 		emmc2bus = "/emmc2bus";
+@@ -97,14 +97,14 @@
+ 		bootargs = "coherent_pool=1M 8250.nr_uarts=1 snd_bcm2835.enable_headphones=0 cgroup_disable=memory numa_policy=interleave nvme.max_host_mem_size_mb=0 snd_bcm2835.enable_headphones=1 snd_bcm2835.enable_hdmi=1 snd_bcm2835.enable_hdmi=0  smsc95xx.macaddr=88:A2:9E:23:01:17 vc_mem.mem_base=0x3ec00000 vc_mem.mem_size=0x40000000  cgroup_enable=memory vc_mem.mem_base=0x3ec00000 vc_mem.mem_size=0x40000000 swiotlb=8192 8250.nr_uarts=1 dma.dmachans=0x7f35 bcm2709.xxxxxx=0xed6687d3 snd_bcm2835.enable_compat_alsa=0 snd_bcm2835.enable_hdmi=1 bcm2709.uart_clock=48000000 dwc_otg.lpm_enable=0  bootmode=normal partition_ab=a console=ttyS0,115200n8 earlycon=uart8250,mmio32,0xfe215040 loglevel=4";
+ 		phandle = <0x54>;
+ 
+-		framebuffer@3e876000 {
++		framebuffer@3e29a000 {
+ 			status = "okay";
+ 			compatible = "simple-framebuffer";
+ 			format = "a8r8g8b8";
+-			stride = <0x1400>;
+-			height = <0x2d0>;
+-			width = <0x500>;
+-			reg = <0x3e876000 0x384000>;
++			stride = <0x1e00>;
++			height = <0x500>;
++			width = <0x780>;
++			reg = <0x3e29a000 0x960000>;
+ 		};
+ 
+ 		bootloader {

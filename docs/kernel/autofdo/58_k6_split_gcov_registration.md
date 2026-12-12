@@ -59,3 +59,31 @@ ExecStart=/usr/sbin/ip link set eth0 up
 ```
 
 重启前 eth0 MAC `fe:92:16:81:08:13`，IPv4 `192.168.108.13/24`。普通重启 1 后为 `fe:92:16:81:08:13`、`192.168.108.13/24`，boot-id `969080fb-7307-4a85-afa8-96b6b81436fe`；普通重启 2 后为 `fe:92:16:81:08:13`、`192.168.108.13/24`，boot-id `fdc8339d-db6c-4cfe-a308-838c77303e06`。两次都只出现一个 IPv4 地址并核对序列号。交还 PLAT build-id `395733b9c917cb98309b39cc3ec379c03ac36b3f`，UID 5001/root off、schedutil、tryboot=0、cmdline、FAT 418 项和只读 p6 73/72 项通过。系统分区仍为只读，未改持久挂载配置、启动分区或 p6。本项变更只涉及网络，不在 PLAT 复核与测量范围内。[验证与最终文件 SHA](evidence/58-k6/platform-network.json) · [变更前后 SHA](evidence/58-k6/network-change.json) · [启动与 ConnMan 证据](evidence/58-k6/startup-diagnosis.json)
+
+## 显示基准修订（K6 重跑）
+
+首次训练启动因显示门禁停止。回切 PLAT 后在原独占板锁下恢复候选槽及 tryboot 指向。PLAT 的 FAT 418 项、p6 73/72 项、cmdline、schedutil、tryboot=0、root off、UID 5001 和 build-id 395733b9c917cb98309b39cc3ec379c03ac36b3f 全部通过。原锁持有者贯穿恢复及重跑。
+
+首启 normalized FDT 的逐项差异如下。
+
+| 节点 | 属性或名称 | 原值 | 首启实测 |
+|---|---|---|---|
+| `/aliases` | `display0` | `/chosen/framebuffer@3e876000` | `/chosen/framebuffer@3e29a000` |
+| `/chosen` | `framebuffer node name` | `framebuffer@3e876000` | `framebuffer@3e29a000` |
+| `/chosen/framebuffer` | `stride` | `0x1400` | `0x1e00` |
+| `/chosen/framebuffer` | `height` | `0x2d0` | `0x500` |
+| `/chosen/framebuffer` | `width` | `0x500` | `0x780` |
+| `/chosen/framebuffer` | `reg` | `0x3e876000 0x384000` | `0x3e29a000 0x960000` |
+
+现场显示接线变化。当前 PLAT 的 framebuffer virtual_size 为 4096×2160，连接器实测如下。
+
+| 连接器 | 状态 | 上报的模式（不重复列出） |
+|---|---|---|
+| HDMI-A-1 | disconnected | — |
+| HDMI-A-2 | connected | 4096x2160, 3840x2160, 2560x1440, 1920x1080, 1920x1080i, 1680x1050, 1600x900, 1280x1024, 1440x900, 1280x800, 1152x864, 1280x720, 1024x768, 832x624, 800x600, 720x576, 720x576i, 720x480, 720x480i, 640x480, 720x400 |
+
+当前 PLAT normalized FDT 的 SHA-256 为 `cb964489d0eb17507dd718ca80042178b02812f46c6e36429c22a9a78cad91c1`。同一接线下，首启 tryboot 树的 display0 和 simple-framebuffer 节点与新采集的 PLAT 树一致，登记 tryboot normalized FDT 的 SHA-256 为 `442af305059899d52c983c44d3dae862123c1be95c04c68523d8e696a547b157`。分别按启动路径复核完整 normalized FDT，沿用原随机种子和复位状态归一化规则。固件 simple-framebuffer 为 1920×1280，运行态 framebuffer virtual_size 单独核对。
+
+三个臂在同一显示状态下配对，比较按原顺序和终点分析。每次训练、三臂首启、每个正式区块均复核 HDMI 连接器状态、完整 modes 列表和 framebuffer virtual_size。板上训练和计时窗口前后核查状态并保存 DRM 热插拔事件。检测到显示变化时作废当前区块、停止并报 PM。BASE 和 NEW 复用封存镜像，K′-kgcov2 也复用已通过 84 对象及尺寸门禁的原镜像。网络仍以平台变更段落为准。
+
+[显示实测](evidence/58-k6-display/display.json) · [PLAT normalized FDT](evidence/58-k6-display/plat-normalized.dts) · [tryboot normalized FDT](evidence/58-k6-display/tryboot-normalized.dts) · [首次差异全文](evidence/58-k6-display/original-normalized-fdt.diff) · [PLAT 恢复收据](evidence/58-k6-display/recovered-plat.json) · [锁定 SHA](evidence/58-k6-display/display-registration.json)
